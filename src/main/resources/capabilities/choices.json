@@ -1,0 +1,108 @@
+{
+  "note": "Named option lists that the overlay refers to with \"choices\". A list here is fixed. A list that the world owns, such as effects.statuses, comes from the relay at run time and is not in this file. A select menu holds 25 options, so no list here may hold more. See docs/OVERLAY-SCHEMA.md.",
+  "lists": {
+    "dnd5e.skills": [
+      { "value": "acr", "label": "Acrobatics" },
+      { "value": "ani", "label": "Animal Handling" },
+      { "value": "arc", "label": "Arcana" },
+      { "value": "ath", "label": "Athletics" },
+      { "value": "dec", "label": "Deception" },
+      { "value": "his", "label": "History" },
+      { "value": "ins", "label": "Insight" },
+      { "value": "itm", "label": "Intimidation" },
+      { "value": "inv", "label": "Investigation" },
+      { "value": "med", "label": "Medicine" },
+      { "value": "nat", "label": "Nature" },
+      { "value": "prc", "label": "Perception" },
+      { "value": "prf", "label": "Performance" },
+      { "value": "per", "label": "Persuasion" },
+      { "value": "rel", "label": "Religion" },
+      { "value": "slt", "label": "Sleight of Hand" },
+      { "value": "ste", "label": "Stealth" },
+      { "value": "sur", "label": "Survival" }
+    ],
+    "dnd5e.abilities": [
+      { "value": "str", "label": "Strength" },
+      { "value": "dex", "label": "Dexterity" },
+      { "value": "con", "label": "Constitution" },
+      { "value": "int", "label": "Intelligence" },
+      { "value": "wis", "label": "Wisdom" },
+      { "value": "cha", "label": "Charisma" }
+    ],
+    "dnd5e.rollFormulas": [
+      { "value": "1d20 + @abilities.str.mod", "label": "Strength check" },
+      { "value": "1d20 + @abilities.dex.mod", "label": "Dexterity check" },
+      { "value": "1d20 + @abilities.con.mod", "label": "Constitution check" },
+      { "value": "1d20 + @abilities.int.mod", "label": "Intelligence check" },
+      { "value": "1d20 + @abilities.wis.mod", "label": "Wisdom check" },
+      { "value": "1d20 + @abilities.cha.mod", "label": "Charisma check" },
+      { "value": "1d20 + @abilities.str.save.value", "label": "Strength save" },
+      { "value": "1d20 + @abilities.dex.save.value", "label": "Dexterity save" },
+      { "value": "1d20 + @abilities.con.save.value", "label": "Constitution save" },
+      { "value": "1d20 + @abilities.int.save.value", "label": "Intelligence save" },
+      { "value": "1d20 + @abilities.wis.save.value", "label": "Wisdom save" },
+      { "value": "1d20 + @abilities.cha.save.value", "label": "Charisma save" }
+    ],
+    "core.rollRequestVisibility": [
+      { "value": "public", "label": "Everyone" },
+      { "value": "gm-only", "label": "Only the GM" }
+    ],
+    "core.promptVisibility": [
+      { "value": "public", "label": "The whole table" },
+      { "value": "gm-only", "label": "The asked players and the GM" }
+    ],
+    "core.answerWindows": [
+      { "value": "300", "label": "5 minutes" },
+      { "value": "3600", "label": "1 hour" },
+      { "value": "0", "label": "No limit" }
+    ],
+    "core.journalPageTypes": [
+      { "value": "text", "label": "Text" },
+      { "value": "image", "label": "Image" },
+      { "value": "pdf", "label": "PDF" },
+      { "value": "video", "label": "Video" }
+    ],
+    "core.journalPageFormats": [
+      { "value": "html", "label": "HTML" },
+      { "value": "markdown", "label": "Markdown" }
+    ],
+    "core.folderTypes": [
+      { "value": "Actor", "label": "Actors" },
+      { "value": "Item", "label": "Items" },
+      { "value": "Scene", "label": "Scenes" },
+      { "value": "JournalEntry", "label": "Journal entries" },
+      { "value": "RollTable", "label": "Rollable tables" },
+      { "value": "Cards", "label": "Card decks" },
+      { "value": "Macro", "label": "Macros" },
+      { "value": "Playlist", "label": "Playlists" }
+    ],
+    "core.compendiumDocumentTypes": [
+      { "value": "Actor", "label": "Actors" },
+      { "value": "Item", "label": "Items" }
+    ],
+    "core.filterDocumentTypes": [
+      { "value": "Actor", "label": "Actors" },
+      { "value": "Item", "label": "Items" }
+    ],
+    "core.filterScopes": [
+      { "value": "world", "label": "The world" },
+      { "value": "actors", "label": "Items carried by actors" },
+      { "value": "all", "label": "The world and the actors" }
+    ],
+    "core.timesOfDay": [
+      { "value": "dawn", "label": "Dawn" },
+      { "value": "noon", "label": "Noon" },
+      { "value": "dusk", "label": "Dusk" },
+      { "value": "midnight", "label": "Midnight" }
+    ],
+    "core.fileSources": [
+      { "value": "data", "label": "World data" },
+      { "value": "public", "label": "Foundry public files" },
+      { "value": "s3", "label": "S3 bucket" }
+    ],
+    "core.chatExportFormats": [
+      { "value": "json", "label": "JSON" },
+      { "value": "text", "label": "Plain text" }
+    ]
+  }
+}

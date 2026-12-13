@@ -1,0 +1,55 @@
+# ---- Secrets / environment ----
+# Never commit real env files; keep the *.example templates tracked.
+.env
+.env.*
+!.env.example
+tests/.env.test
+!tests/.env.test.example
+
+# ---- Java / Maven ----
+target/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/
+mvnw
+mvnw.cmd
+dependency-reduced-pom.xml
+
+# ---- Quarkus ----
+.quarkus/
+
+# ---- Node / TypeScript ----
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+coverage/
+.npm/
+.pnpm-store/
+
+# ---- Logs ----
+*.log
+logs/
+npm-debug.log*
+pnpm-debug.log*
+
+# ---- IDE / editors ----
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+.project
+.classpath
+.settings/
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+
+# ---- Python (tools/) ----
+__pycache__/

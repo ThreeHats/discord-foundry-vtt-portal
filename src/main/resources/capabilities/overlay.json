@@ -1,0 +1,1604 @@
+{
+  "note": "Every relay operation the bot surfaces, one entry for each. An operation that is not here is in capability-exclusions.json with a reason, and CapabilityDriftTest fails the build for an operation that is in neither file. Format: docs/OVERLAY-SCHEMA.md.",
+  "capabilities": {
+    "post_roll": {
+      "hub": "roll",
+      "group": "Dice",
+      "label": "Roll dice",
+      "access": "player",
+      "render": "roll",
+      "params": {
+        "formula": {
+          "from": "text",
+          "label": "Formula"
+        },
+        "flavor": {
+          "from": "text",
+          "label": "Flavor text",
+          "optional": true,
+          "escapeHtml": true
+        },
+        "createChatMessage": {
+          "from": "const",
+          "value": "true"
+        }
+      },
+      "quick": true,
+      "order": 10
+    },
+    "get_lastroll": {
+      "hub": "roll",
+      "group": "Dice",
+      "label": "Show the last roll",
+      "access": "player",
+      "render": "roll",
+      "params": {}
+    },
+    "get_rolls": {
+      "hub": "roll",
+      "group": "Dice",
+      "label": "Show the recent rolls",
+      "access": "player",
+      "render": "list",
+      "params": {
+        "limit": {
+          "from": "number",
+          "label": "How many rolls",
+          "optional": true
+        }
+      }
+    },
+    "post_tables_tableId_roll": {
+      "hub": "roll",
+      "group": "Tables",
+      "label": "Roll on a table",
+      "access": "player",
+      "render": "roll",
+      "params": {
+        "tableId": {
+          "from": "pick",
+          "label": "Table",
+          "source": "world.tables"
+        },
+        "displayChat": {
+          "from": "const",
+          "value": "true"
+        }
+      },
+      "quick": true,
+      "order": 20
+    },
+    "post_dnd5e_skill_check": {
+      "hub": "sheet",
+      "group": "Checks",
+      "label": "Skill check",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "roll",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "skill": {
+          "from": "choice",
+          "label": "Skill",
+          "choices": "dnd5e.skills"
+        },
+        "advantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "disadvantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "bonus": {
+          "from": "text",
+          "label": "Extra bonus formula",
+          "optional": true
+        },
+        "createChatMessage": {
+          "from": "const",
+          "value": "true"
+        }
+      },
+      "quick": true,
+      "order": 10
+    },
+    "post_dnd5e_ability_check": {
+      "hub": "sheet",
+      "group": "Checks",
+      "label": "Ability check",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "roll",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "ability": {
+          "from": "choice",
+          "label": "Ability",
+          "choices": "dnd5e.abilities"
+        },
+        "advantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "disadvantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "bonus": {
+          "from": "text",
+          "label": "Extra bonus formula",
+          "optional": true
+        },
+        "createChatMessage": {
+          "from": "const",
+          "value": "true"
+        }
+      }
+    },
+    "post_dnd5e_ability_save": {
+      "hub": "sheet",
+      "group": "Checks",
+      "label": "Saving throw",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "roll",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "ability": {
+          "from": "choice",
+          "label": "Ability",
+          "choices": "dnd5e.abilities"
+        },
+        "advantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "disadvantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "bonus": {
+          "from": "text",
+          "label": "Extra bonus formula",
+          "optional": true
+        },
+        "createChatMessage": {
+          "from": "const",
+          "value": "true"
+        }
+      }
+    },
+    "get_dnd5e_concentration": {
+      "hub": "sheet",
+      "group": "Concentration",
+      "label": "Concentration status",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "concentration",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        }
+      }
+    },
+    "post_dnd5e_concentration_save": {
+      "hub": "sheet",
+      "group": "Concentration",
+      "label": "Concentration save",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "roll",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "damage": {
+          "from": "number",
+          "label": "Damage taken"
+        },
+        "advantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "disadvantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "bonus": {
+          "from": "text",
+          "label": "Extra bonus formula",
+          "optional": true
+        },
+        "createChatMessage": {
+          "from": "const",
+          "value": "true"
+        }
+      }
+    },
+    "post_dnd5e_break_concentration": {
+      "hub": "sheet",
+      "group": "Concentration",
+      "label": "Break concentration",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "status",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        }
+      }
+    },
+    "post_dnd5e_use_item": {
+      "hub": "sheet",
+      "group": "Items",
+      "label": "Use an item",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "roll",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "abilityUuid": {
+          "from": "pick",
+          "label": "Item",
+          "source": "actor.items"
+        },
+        "targetName": {
+          "from": "pick",
+          "label": "Target token",
+          "source": "scene.tokenNames",
+          "optional": true
+        },
+        "advantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "disadvantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "bonus": {
+          "from": "text",
+          "label": "Extra bonus formula",
+          "optional": true
+        }
+      },
+      "quick": true,
+      "order": 40
+    },
+    "post_dnd5e_equip_item": {
+      "hub": "sheet",
+      "group": "Items",
+      "label": "Equip or unequip an item",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "status",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "itemUuid": {
+          "from": "pick",
+          "label": "Item",
+          "source": "actor.items"
+        },
+        "equipped": {
+          "from": "bool",
+          "label": "Equipped"
+        }
+      }
+    },
+    "post_dnd5e_attune_item": {
+      "hub": "sheet",
+      "group": "Items",
+      "label": "Attune or unattune an item",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "status",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "itemUuid": {
+          "from": "pick",
+          "label": "Item",
+          "source": "actor.items"
+        },
+        "attuned": {
+          "from": "bool",
+          "label": "Attuned"
+        }
+      }
+    },
+    "post_dnd5e_modify_item_charges": {
+      "hub": "sheet",
+      "group": "Items",
+      "label": "Change the charges of an item or a feature",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "status",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "itemUuid": {
+          "from": "pick",
+          "label": "Item, spell or feature",
+          "source": "actor.abilities"
+        },
+        "amount": {
+          "from": "number",
+          "label": "Charges to add, negative to spend"
+        }
+      }
+    },
+    "post_dnd5e_use_spell": {
+      "hub": "sheet",
+      "group": "Spells",
+      "label": "Cast a spell",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "roll",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "abilityUuid": {
+          "from": "pick",
+          "label": "Spell",
+          "source": "actor.spells"
+        },
+        "targetName": {
+          "from": "pick",
+          "label": "Target token",
+          "source": "scene.tokenNames",
+          "optional": true
+        },
+        "advantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "disadvantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "bonus": {
+          "from": "text",
+          "label": "Extra bonus formula",
+          "optional": true
+        }
+      },
+      "quick": true,
+      "order": 30
+    },
+    "post_dnd5e_prepare_spell": {
+      "hub": "sheet",
+      "group": "Spells",
+      "label": "Prepare or unprepare a spell",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "status",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "spellName": {
+          "from": "pick",
+          "label": "Spell",
+          "source": "actor.spellNames"
+        },
+        "prepared": {
+          "from": "bool",
+          "label": "Prepared"
+        }
+      }
+    },
+    "post_dnd5e_use_feature": {
+      "hub": "sheet",
+      "group": "Features",
+      "label": "Use a feature",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "roll",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "abilityUuid": {
+          "from": "pick",
+          "label": "Feature",
+          "source": "actor.features"
+        },
+        "targetName": {
+          "from": "pick",
+          "label": "Target token",
+          "source": "scene.tokenNames",
+          "optional": true
+        },
+        "advantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "disadvantage": {
+          "from": "bool",
+          "optional": true
+        },
+        "bonus": {
+          "from": "text",
+          "label": "Extra bonus formula",
+          "optional": true
+        }
+      },
+      "quick": true,
+      "order": 50
+    },
+    "post_dnd5e_transfer_currency": {
+      "hub": "sheet",
+      "group": "Currency",
+      "label": "Send currency",
+      "access": "player",
+      "system": "dnd5e",
+      "render": "status",
+      "params": {
+        "sourceActorUuid": {
+          "from": "activeActor"
+        },
+        "targetActorUuid": {
+          "from": "pick",
+          "label": "Send to",
+          "source": "world.actors"
+        },
+        "currency": {
+          "from": "object",
+          "label": "Currency",
+          "keys": [
+            { "key": "pp", "label": "Platinum (pp)", "min": 0, "whole": true },
+            { "key": "gp", "label": "Gold (gp)", "min": 0, "whole": true },
+            { "key": "ep", "label": "Electrum (ep)", "min": 0, "whole": true },
+            { "key": "sp", "label": "Silver (sp)", "min": 0, "whole": true },
+            { "key": "cp", "label": "Copper (cp)", "min": 0, "whole": true }
+          ]
+        }
+      }
+    },
+    "post_add_resource": {
+      "hub": "sheet",
+      "group": "Resources",
+      "label": "Change a named resource",
+      "access": "player",
+      "render": "status",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "resourceName": {
+          "from": "text",
+          "label": "Resource name"
+        },
+        "amount": {
+          "from": "number",
+          "label": "Amount, negative to spend"
+        }
+      }
+    },
+    "get_sheet": {
+      "hub": "sheet",
+      "group": "Sheet",
+      "label": "Character sheet image",
+      "access": "player",
+      "render": "image",
+      "params": {
+        "uuid": {
+          "from": "activeActor"
+        },
+        "format": {
+          "from": "const",
+          "value": "png"
+        }
+      }
+    },
+    "get_effects": {
+      "hub": "sheet",
+      "group": "Effects",
+      "label": "Active effects",
+      "access": "player",
+      "render": "list",
+      "params": {
+        "uuid": {
+          "from": "activeActor"
+        }
+      }
+    },
+    "post_effects": {
+      "hub": "sheet",
+      "group": "Effects",
+      "label": "Apply a condition",
+      "access": "player",
+      "render": "status",
+      "params": {
+        "uuid": {
+          "from": "activeActor"
+        },
+        "statusId": {
+          "from": "pick",
+          "label": "Condition",
+          "source": "world.statuses"
+        }
+      }
+    },
+    "delete_effects": {
+      "hub": "sheet",
+      "group": "Effects",
+      "label": "Remove a condition or an effect",
+      "access": "player",
+      "render": "status",
+      "params": {
+        "uuid": {
+          "from": "activeActor"
+        },
+        "effectId": {
+          "from": "pick",
+          "label": "Condition or effect",
+          "source": "actor.effects"
+        }
+      }
+    },
+    "post_add_to_encounter": {
+      "hub": "encounter",
+      "group": "Tokens",
+      "label": "Add to the encounter",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "uuids": {
+          "from": "multi",
+          "label": "Tokens",
+          "source": "scene.tokens"
+        },
+        "rollInitiative": {
+          "from": "bool",
+          "label": "Roll their initiative",
+          "optional": true
+        }
+      }
+    },
+    "put_targets": {
+      "hub": "encounter",
+      "group": "Tokens",
+      "label": "Target tokens",
+      "access": "player",
+      "render": "status",
+      "params": {
+        "uuids": {
+          "from": "multi",
+          "label": "Tokens to target",
+          "source": "scene.tokens"
+        }
+      },
+      "hidden": true,
+      "hiddenReason": "More tokens on the Target select of /encounter opens its picker when the scene holds more than 25 tokens."
+    },
+    "post_kill": {
+      "hub": "encounter",
+      "group": "Tokens",
+      "label": "Kill a creature",
+      "access": "destructive",
+      "render": "status",
+      "params": {
+        "uuid": {
+          "from": "pick",
+          "label": "Actor or token",
+          "source": "world.documents"
+        }
+      }
+    },
+    "post_spawn_token": {
+      "hub": "encounter",
+      "group": "Tokens",
+      "label": "Spawn tokens from an actor",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "actorUuid": {
+          "from": "pick",
+          "label": "Actor",
+          "source": "world.actors"
+        },
+        "count": {
+          "from": "number",
+          "label": "How many",
+          "optional": true
+        },
+        "hidden": {
+          "from": "bool",
+          "label": "Spawn hidden",
+          "optional": true
+        },
+        "addToCombat": {
+          "from": "bool",
+          "label": "Add to the encounter",
+          "optional": true
+        },
+        "rollInitiative": {
+          "from": "bool",
+          "label": "Roll their initiative",
+          "optional": true
+        }
+      }
+    },
+    "post_add_item": {
+      "hub": "sheet",
+      "group": "Items",
+      "label": "Add an item",
+      "access": "player",
+      "render": "status",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "itemName": {
+          "from": "text",
+          "label": "Item name"
+        },
+        "quantity": {
+          "from": "number",
+          "label": "How many",
+          "optional": true
+        }
+      }
+    },
+    "post_give": {
+      "hub": "party",
+      "group": "Items",
+      "label": "Move an item between actors",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "fromUuid": {
+          "from": "pick",
+          "label": "From actor",
+          "source": "world.actors"
+        },
+        "toUuid": {
+          "from": "pick",
+          "label": "To actor",
+          "source": "world.actors"
+        },
+        "itemName": {
+          "from": "text",
+          "label": "Item name"
+        },
+        "quantity": {
+          "from": "number",
+          "label": "How many",
+          "optional": true
+        }
+      }
+    },
+    "post_remove": {
+      "hub": "sheet",
+      "group": "Items",
+      "label": "Remove an item",
+      "access": "player",
+      "render": "status",
+      "params": {
+        "actorUuid": {
+          "from": "activeActor"
+        },
+        "itemName": {
+          "from": "text",
+          "label": "Item name"
+        },
+        "quantity": {
+          "from": "number",
+          "label": "How many",
+          "optional": true
+        }
+      }
+    },
+    "post_players_show_image": {
+      "hub": "party",
+      "group": "Prompts",
+      "label": "Show an image to the players",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "src": {
+          "from": "image",
+          "label": "Image path or URL (or attach a file below)"
+        },
+        "title": {
+          "from": "text",
+          "label": "Caption",
+          "optional": true
+        },
+        "popout": {
+          "from": "bool",
+          "label": "Show it on the GM screen too",
+          "optional": true
+        }
+      }
+    },
+    "post_rolls_request": {
+      "hub": "party",
+      "group": "Roll requests",
+      "label": "Ask for a roll",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "characters": {
+          "from": "multi",
+          "label": "Actors",
+          "source": "world.characters"
+        },
+        "formula": {
+          "from": "suggest",
+          "label": "Formula",
+          "choices": "{system}.rollFormulas"
+        },
+        "label": {
+          "from": "text",
+          "label": "Label on the chat card",
+          "optional": true
+        },
+        "visibility": {
+          "from": "choice",
+          "label": "Who sees the results",
+          "choices": "core.rollRequestVisibility",
+          "optional": true
+        },
+        "timeoutSeconds": {
+          "from": "choice",
+          "label": "Answer window",
+          "choices": "core.answerWindows",
+          "optional": true
+        }
+      },
+      "followUp": {
+        "capability": "get_rolls_request_rollRequestId",
+        "path": "id",
+        "param": "rollRequestId",
+        "label": "Status"
+      }
+    },
+    "get_rolls_request_rollRequestId": {
+      "hub": "party",
+      "group": "Roll requests",
+      "label": "Read a roll request",
+      "access": "gm",
+      "render": "roll_request",
+      "params": {
+        "rollRequestId": {
+          "from": "text",
+          "label": "Roll request id"
+        }
+      },
+      "hidden": true,
+      "hiddenReason": "The Status button on the answer of a roll request runs it with the request id."
+    },
+    "post_players_prompt": {
+      "hub": "party",
+      "group": "Prompts",
+      "label": "Ask the players",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "users": {
+          "from": "multi",
+          "label": "Players",
+          "source": "world.players"
+        },
+        "question": {
+          "from": "text",
+          "label": "Question"
+        },
+        "options": {
+          "from": "list",
+          "label": "Option",
+          "count": 3
+        },
+        "visibility": {
+          "from": "choice",
+          "label": "Who sees the card and the answers",
+          "choices": "core.promptVisibility",
+          "optional": true
+        },
+        "timeoutSeconds": {
+          "from": "choice",
+          "label": "Answer window",
+          "choices": "core.answerWindows",
+          "optional": true
+        }
+      },
+      "followUp": {
+        "capability": "get_players_prompt_promptId",
+        "path": "id",
+        "param": "promptId",
+        "label": "Show answers"
+      }
+    },
+    "get_players_prompt_promptId": {
+      "hub": "party",
+      "group": "Prompts",
+      "label": "Read the answers to a prompt",
+      "access": "gm",
+      "render": "prompt",
+      "params": {
+        "promptId": {
+          "from": "text",
+          "label": "Prompt id"
+        }
+      },
+      "hidden": true,
+      "hiddenReason": "The Show answers button on the answer of a prompt runs it with the prompt id."
+    },
+    "get_world_info": {
+      "hub": "world",
+      "group": "World",
+      "label": "World information",
+      "access": "player",
+      "render": "world_info",
+      "params": {},
+      "quick": true,
+      "order": 60
+    },
+    "post_pause": {
+      "hub": "world",
+      "group": "World",
+      "label": "Pause the game",
+      "access": "gm",
+      "render": "status",
+      "params": {},
+      "hidden": true,
+      "hiddenReason": "The Pause / Resume control of /world reads whether the game is paused and runs this route."
+    },
+    "post_resume": {
+      "hub": "world",
+      "group": "World",
+      "label": "Resume the game",
+      "access": "gm",
+      "render": "status",
+      "params": {},
+      "hidden": true,
+      "hiddenReason": "The Pause / Resume control of /world reads whether the game is paused and runs this route."
+    },
+    "get_time": {
+      "hub": "world",
+      "group": "Time",
+      "label": "Current world time",
+      "access": "player",
+      "render": "time",
+      "params": {},
+      "quick": true,
+      "order": 50
+    },
+    "post_time_advance": {
+      "hub": "world",
+      "group": "Time",
+      "label": "Advance the world time",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "days": {
+          "from": "number",
+          "label": "Days",
+          "optional": true
+        },
+        "hours": {
+          "from": "number",
+          "label": "Hours",
+          "optional": true
+        },
+        "minutes": {
+          "from": "number",
+          "label": "Minutes",
+          "optional": true
+        },
+        "seconds": {
+          "from": "number",
+          "label": "Seconds",
+          "optional": true
+        }
+      }
+    },
+    "post_time_advance_to": {
+      "hub": "world",
+      "group": "Time",
+      "label": "Advance to a time of day",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "target": {
+          "from": "choice",
+          "label": "Time of day",
+          "choices": "core.timesOfDay",
+          "optional": true
+        },
+        "hour": {
+          "from": "number",
+          "label": "Or an exact hour",
+          "optional": true
+        },
+        "advance": {
+          "from": "bool",
+          "label": "Advance the clock",
+          "optional": true
+        }
+      }
+    },
+    "put_time": {
+      "hub": "world",
+      "group": "Time",
+      "label": "Set the world time",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "time": {
+          "from": "number",
+          "label": "World time in seconds"
+        }
+      }
+    },
+    "put_time_date": {
+      "hub": "world",
+      "group": "Time",
+      "label": "Set the calendar date",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "year": {
+          "from": "number",
+          "label": "Year",
+          "optional": true
+        },
+        "month": {
+          "from": "number",
+          "label": "Month",
+          "optional": true
+        },
+        "day": {
+          "from": "number",
+          "label": "Day",
+          "optional": true
+        },
+        "hour": {
+          "from": "number",
+          "label": "Hour",
+          "optional": true
+        },
+        "minute": {
+          "from": "number",
+          "label": "Minute",
+          "optional": true
+        },
+        "second": {
+          "from": "number",
+          "label": "Second",
+          "optional": true
+        }
+      }
+    },
+    "get_scene": {
+      "hub": "world",
+      "group": "Scenes",
+      "label": "List the scenes",
+      "access": "player",
+      "render": "list",
+      "params": {
+        "all": {
+          "from": "const",
+          "value": "true"
+        }
+      }
+    },
+    "post_switch_scene": {
+      "hub": "world",
+      "group": "Scenes",
+      "label": "Switch the active scene",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "sceneId": {
+          "from": "pick",
+          "label": "Scene",
+          "source": "world.scenes"
+        }
+      },
+      "quick": true,
+      "order": 20
+    },
+    "delete_scene": {
+      "hub": "world",
+      "group": "Scenes",
+      "label": "Delete a scene",
+      "access": "destructive",
+      "render": "status",
+      "params": {
+        "sceneId": {
+          "from": "pick",
+          "label": "Scene",
+          "source": "world.scenes"
+        }
+      }
+    },
+    "get_measure_distance": {
+      "hub": "world",
+      "group": "Canvas",
+      "label": "Measure a distance",
+      "access": "player",
+      "render": "distance",
+      "params": {
+        "originName": {
+          "from": "pick",
+          "label": "From token",
+          "source": "scene.tokenNames"
+        },
+        "targetName": {
+          "from": "pick",
+          "label": "To token",
+          "source": "scene.tokenNames"
+        }
+      }
+    },
+    "get_playlists": {
+      "hub": "world",
+      "group": "Playlists",
+      "label": "List the playlists",
+      "access": "gm",
+      "render": "list",
+      "params": {}
+    },
+    "post_playlist_play": {
+      "hub": "world",
+      "group": "Playlists",
+      "label": "Play a playlist",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "playlistId": {
+          "from": "pick",
+          "label": "Playlist",
+          "source": "world.playlists"
+        }
+      },
+      "quick": true,
+      "order": 40
+    },
+    "post_playlist_stop": {
+      "hub": "world",
+      "group": "Playlists",
+      "label": "Stop a playlist",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "playlistId": {
+          "from": "pick",
+          "label": "Playlist",
+          "source": "world.playlists"
+        }
+      }
+    },
+    "post_playlist_next": {
+      "hub": "world",
+      "group": "Playlists",
+      "label": "Skip to the next track",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "playlistId": {
+          "from": "pick",
+          "label": "Playlist",
+          "source": "world.playlists"
+        }
+      }
+    },
+    "post_playlist_volume": {
+      "hub": "world",
+      "group": "Playlists",
+      "label": "Set the playlist volume",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "playlistId": {
+          "from": "pick",
+          "label": "Playlist",
+          "source": "world.playlists"
+        },
+        "volume": {
+          "from": "number",
+          "label": "Volume, 0 to 1"
+        }
+      }
+    },
+    "post_play_sound": {
+      "hub": "world",
+      "group": "Playlists",
+      "label": "Play one sound",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "src": {
+          "from": "pick",
+          "label": "Track",
+          "source": "world.sounds"
+        },
+        "volume": {
+          "from": "number",
+          "label": "Volume, 0 to 1",
+          "optional": true
+        },
+        "loop": {
+          "from": "bool",
+          "label": "Loop it",
+          "optional": true
+        }
+      }
+    },
+    "post_stop_sound": {
+      "hub": "world",
+      "group": "Playlists",
+      "label": "Stop one sound",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "src": {
+          "from": "pick",
+          "label": "Track, or nothing for every sound",
+          "source": "world.sounds",
+          "optional": true
+        }
+      }
+    },
+    "get_macros": {
+      "hub": "world",
+      "group": "Macros",
+      "label": "List the macros",
+      "access": "player",
+      "render": "list",
+      "params": {}
+    },
+    "post_macro_uuid_execute": {
+      "hub": "world",
+      "group": "Macros",
+      "label": "Run a macro",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "uuid": {
+          "from": "pick",
+          "label": "Macro",
+          "source": "world.macros"
+        }
+      },
+      "quick": true,
+      "order": 30
+    },
+    "get_tables": {
+      "hub": "roll",
+      "group": "Tables",
+      "label": "List the rollable tables",
+      "access": "player",
+      "render": "list",
+      "params": {}
+    },
+    "get_tables_tableId": {
+      "hub": "roll",
+      "group": "Tables",
+      "label": "Show a table",
+      "access": "player",
+      "render": "entity",
+      "params": {
+        "tableId": {
+          "from": "pick",
+          "label": "Table",
+          "source": "world.tables"
+        }
+      }
+    },
+    "get_tables_tableId_results": {
+      "hub": "roll",
+      "group": "Tables",
+      "label": "Show the entries of a table",
+      "access": "player",
+      "render": "list",
+      "params": {
+        "tableId": {
+          "from": "pick",
+          "label": "Table",
+          "source": "world.tables"
+        }
+      }
+    },
+    "post_tables": {
+      "hub": "roll",
+      "group": "Tables",
+      "label": "Create a rollable table",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "name": {
+          "from": "text",
+          "label": "Table name"
+        },
+        "formula": {
+          "from": "text",
+          "label": "Dice formula",
+          "optional": true
+        },
+        "description": {
+          "from": "text",
+          "label": "Description",
+          "optional": true
+        },
+        "displayRoll": {
+          "from": "bool",
+          "label": "Post rolls to chat",
+          "optional": true
+        },
+        "replacement": {
+          "from": "bool",
+          "label": "Keep drawn results available",
+          "optional": true
+        }
+      }
+    },
+    "post_tables_tableId_reset": {
+      "hub": "roll",
+      "group": "Tables",
+      "label": "Reset a table",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "tableId": {
+          "from": "pick",
+          "label": "Table",
+          "source": "world.tables"
+        }
+      }
+    },
+    "delete_tables_tableId": {
+      "hub": "roll",
+      "group": "Tables",
+      "label": "Delete a table",
+      "access": "destructive",
+      "render": "status",
+      "params": {
+        "tableId": {
+          "from": "pick",
+          "label": "Table",
+          "source": "world.tables"
+        }
+      }
+    },
+    "get_journals_uuid_pages": {
+      "hub": "world",
+      "group": "Journals",
+      "label": "List the pages of a journal",
+      "access": "player",
+      "render": "list",
+      "params": {
+        "uuid": {
+          "from": "pick",
+          "label": "Journal",
+          "source": "world.journals"
+        }
+      }
+    },
+    "get_journals_uuid_pages_pageId": {
+      "hub": "world",
+      "group": "Journals",
+      "label": "Read a journal page",
+      "access": "player",
+      "render": "entity",
+      "params": {
+        "uuid": {
+          "from": "pick",
+          "label": "Journal",
+          "source": "world.journals"
+        },
+        "pageId": {
+          "from": "text",
+          "label": "Page id or name"
+        }
+      }
+    },
+    "post_journals_uuid_pages": {
+      "hub": "world",
+      "group": "Journals",
+      "label": "Add a journal page",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "uuid": {
+          "from": "pick",
+          "label": "Journal",
+          "source": "world.journals"
+        },
+        "name": {
+          "from": "text",
+          "label": "Page name"
+        },
+        "content": {
+          "from": "text",
+          "label": "Body text",
+          "optional": true
+        },
+        "pageType": {
+          "from": "choice",
+          "label": "Page type",
+          "choices": "core.journalPageTypes",
+          "optional": true
+        },
+        "format": {
+          "from": "choice",
+          "label": "Body format",
+          "choices": "core.journalPageFormats",
+          "optional": true
+        },
+        "src": {
+          "from": "text",
+          "label": "File path, for an image, PDF or video page",
+          "optional": true
+        }
+      }
+    },
+    "get_compendium": {
+      "hub": "world",
+      "group": "Compendiums",
+      "label": "List the compendium packs",
+      "access": "player",
+      "render": "list",
+      "params": {}
+    },
+    "get_compendium_index": {
+      "hub": "world",
+      "group": "Compendiums",
+      "label": "Browse a compendium index",
+      "access": "player",
+      "render": "list",
+      "params": {
+        "documentType": {
+          "from": "choice",
+          "label": "Document type",
+          "choices": "core.compendiumDocumentTypes",
+          "optional": true
+        },
+        "pack": {
+          "from": "pick",
+          "label": "Pack",
+          "source": "world.compendiums",
+          "optional": true
+        },
+        "name": {
+          "from": "text",
+          "label": "Name holds this text",
+          "optional": true
+        },
+        "limit": {
+          "from": "number",
+          "label": "How many",
+          "optional": true
+        },
+        "offset": {
+          "from": "number",
+          "label": "How many to skip",
+          "optional": true
+        }
+      }
+    },
+    "get_compendium_pack_id": {
+      "hub": "world",
+      "group": "Compendiums",
+      "label": "Read a compendium document",
+      "access": "player",
+      "render": "entity",
+      "params": {
+        "pack": {
+          "from": "pick",
+          "label": "Pack",
+          "source": "world.compendiums"
+        },
+        "id": {
+          "from": "text",
+          "label": "Document id or exact name"
+        }
+      }
+    },
+    "post_create_folder": {
+      "hub": "world",
+      "group": "Folders",
+      "label": "Create a folder",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "name": {
+          "from": "text",
+          "label": "Folder name"
+        },
+        "folderType": {
+          "from": "choice",
+          "label": "Folder holds",
+          "choices": "core.folderTypes"
+        }
+      }
+    },
+    "get_file_system": {
+      "hub": "world",
+      "group": "Files",
+      "label": "Browse the files",
+      "access": "gm",
+      "render": "list",
+      "params": {
+        "path": {
+          "from": "text",
+          "label": "Path",
+          "optional": true
+        },
+        "source": {
+          "from": "choice",
+          "label": "Source",
+          "choices": "core.fileSources",
+          "optional": true
+        },
+        "recursive": {
+          "from": "bool",
+          "label": "Read down the tree",
+          "optional": true
+        }
+      }
+    },
+    "get_download": {
+      "hub": "world",
+      "group": "Files",
+      "label": "Download a file",
+      "access": "gm",
+      "render": "image",
+      "params": {
+        "path": {
+          "from": "text",
+          "label": "Full path to the file"
+        },
+        "source": {
+          "from": "choice",
+          "label": "Source",
+          "choices": "core.fileSources",
+          "optional": true
+        },
+        "format": {
+          "from": "const",
+          "value": "binary"
+        }
+      }
+    },
+    "post_upload": {
+      "hub": "world",
+      "group": "Files",
+      "label": "Upload a file",
+      "access": "gm",
+      "render": "status",
+      "params": {
+        "fileData": {
+          "from": "attachment",
+          "label": "Image or video"
+        }
+      }
+    },
+    "get_effects_list": {
+      "hub": "world",
+      "group": "Effects",
+      "label": "List the status effects",
+      "access": "player",
+      "render": "list",
+      "params": {}
+    },
+    "get_search": {
+      "hub": "world",
+      "group": "Search",
+      "label": "Search the world",
+      "access": "player",
+      "render": "list",
+      "params": {
+        "query": {
+          "from": "text",
+          "label": "Search text",
+          "optional": true
+        },
+        "filter": {
+          "from": "text",
+          "label": "Filter, such as Actor or documentType:Item",
+          "optional": true
+        },
+        "excludeCompendiums": {
+          "from": "bool",
+          "label": "Skip the compendiums",
+          "optional": true
+        },
+        "limit": {
+          "from": "number",
+          "label": "How many",
+          "optional": true
+        },
+        "minified": {
+          "from": "const",
+          "value": "true"
+        }
+      },
+      "quick": true,
+      "order": 10
+    },
+    "post_filter": {
+      "hub": "world",
+      "group": "Search",
+      "label": "Filter actors or items",
+      "access": "player",
+      "render": "list",
+      "params": {
+        "documentType": {
+          "from": "choice",
+          "label": "Document type",
+          "choices": "core.filterDocumentTypes"
+        },
+        "scope": {
+          "from": "choice",
+          "label": "Where to look",
+          "choices": "core.filterScopes",
+          "optional": true
+        },
+        "limit": {
+          "from": "number",
+          "label": "How many",
+          "optional": true
+        },
+        "offset": {
+          "from": "number",
+          "label": "How many to skip",
+          "optional": true
+        }
+      }
+    },
+    "get_chat_export": {
+      "hub": "chat",
+      "group": "Messages",
+      "label": "Export the chat log as a file",
+      "access": "gm",
+      "render": "file",
+      "params": {
+        "format": {
+          "from": "choice",
+          "label": "File format",
+          "choices": "core.chatExportFormats"
+        },
+        "from": {
+          "from": "text",
+          "label": "From (a date or epoch ms)",
+          "optional": true
+        },
+        "to": {
+          "from": "text",
+          "label": "To (a date or epoch ms)",
+          "optional": true
+        }
+      },
+      "hidden": true,
+      "hiddenReason": "The Export button of /chat runs it."
+    },
+    "delete_chat": {
+      "hub": "chat",
+      "group": "Messages",
+      "label": "Clear the whole chat log",
+      "access": "destructive",
+      "render": "status",
+      "params": {},
+      "hidden": true,
+      "hiddenReason": "The Clear button of /chat runs it after a confirm step."
+    }
+  }
+}

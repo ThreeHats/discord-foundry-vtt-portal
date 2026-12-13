@@ -1,0 +1,4 @@
+# The image holds only the output of "mvn package". Without this file, the build sends the
+# full folder to the Docker daemon, which includes .env with the bot token and .git.
+*
+!target/quarkus-app/*
