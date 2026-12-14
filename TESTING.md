@@ -25,7 +25,7 @@ the relay or a database. After the first build, add `-o` to stay offline.
 
 ## Database tests
 
-The repository and migration tests have the JUnit tag `db`. The normal `mvn test` does not
+The repository tests have the JUnit tag `db`. The normal `mvn test` does not
 run them. The `db-tests` Maven profile runs only these tests. They start the bot in test
 mode, with no Discord login. Their settings come from
 `src/test/java/io/github/threehats/portal/persistence/DbTestProfile.java`: the database
@@ -55,9 +55,8 @@ mvn test -Pdb-tests
 docker compose stop db
 ```
 
-`docker compose up -d` does not wait for the database. If the first test cannot connect, wait
-some seconds and run the tests again. The tests apply every Flyway migration, thus they also
-check the migrations on PostgreSQL.
+If the first test cannot connect, wait some seconds and run the tests again. The tests apply
+the Flyway migration, thus they also check the schema on PostgreSQL.
 
 ## TypeScript integration tests
 

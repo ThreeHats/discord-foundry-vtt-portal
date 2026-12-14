@@ -284,9 +284,9 @@ Configuration is all environment variables. With Docker Compose, put them in `.e
 | `RELAY_HTTP_CONNECT_TIMEOUT_MS` | No | `10000` | Time in milliseconds that the bot waits for a connection to the relay |
 | `RELAY_HTTP_READ_TIMEOUT_MS` | No | `30000` | Time in milliseconds that the bot waits for data from the relay on an open connection |
 | `BOT_EMOJI_UPLOAD` | No | `true` | At start-up, upload the missing icons as application emojis. With `false`, the bot does not change the emojis of the application, and a missing icon does not show |
-| `DATABASE_URL` | No | None | JDBC URL (`jdbc:postgresql://host:port/db`). It replaces `BOT_DB_HOST`, `BOT_DB_PORT` and `BOT_DB_NAME`. The user and the password always come from `BOT_DB_USER` and `BOT_DB_PASS`. Do not set it to an empty value |
-| `BOT_DB_HOST` | No | `localhost` | PostgreSQL host |
-| `BOT_DB_PORT` | No | `5432` | PostgreSQL port (internal, for the bot container) |
+| `DATABASE_URL` | No | None | JDBC URL (`jdbc:postgresql://host:port/db`). It replaces `BOT_DB_HOST`, `BOT_DB_PORT` and `BOT_DB_NAME`. The user and the password always come from `BOT_DB_USER` and `BOT_DB_PASS`. |
+| `BOT_DB_HOST` | No | `localhost` | PostgreSQL host. Not used with Docker Compose: set `DATABASE_URL` there |
+| `BOT_DB_PORT` | No | `5432` | PostgreSQL port. Not used with Docker Compose: set `DATABASE_URL` there |
 | `BOT_DB_HOST_PORT` | No | `5433` | PostgreSQL port on `127.0.0.1` of the Docker host. Compose publishes the database there, and dev mode connects to it |
 | `BOT_DB_NAME` | No | `portal` | Database name |
 | `BOT_DB_USER` | No | `portal` | Database user |
@@ -355,7 +355,7 @@ If the world goes offline or the relay has a problem, the stream reconnects. The
 at 5 seconds and doubles up to 60. If the relay refuses the key (401 or 403), the stream stops
 and the log tells a server admin to connect the relay again.
 
-Flyway manages the database schema and runs the migrations at start-up. The bot has three
+Flyway creates the database schema at start-up. The bot has three
 tables:
 
 | Table | Contents |

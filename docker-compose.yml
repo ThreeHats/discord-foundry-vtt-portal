@@ -11,11 +11,16 @@ services:
       POSTGRES_DB: ${BOT_DB_NAME:-portal}
       POSTGRES_USER: ${BOT_DB_USER:-portal}
       POSTGRES_PASSWORD: ${BOT_DB_PASS:-portal}
-    # Loopback only: dev mode and the DB tests reach it from the host, other machines cannot.
+    # Loopback only: other machines cannot reach the database.
     ports:
       - "127.0.0.1:${BOT_DB_HOST_PORT:-5433}:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     networks:
       - portal-net
     deploy:
@@ -32,11 +37,8 @@ services:
       # The public relay. Set RELAY_URL in .env only for a relay that you host.
       RELAY_URL: ${RELAY_URL:-https://foundryrestapi.com}
       BOT_RELAY_URL_ALLOWLIST: ${BOT_RELAY_URL_ALLOWLIST:-}
-      # An empty DATABASE_URL gives the bot no JDBC URL, thus the default here is the full URL of the db service.
-      # Your own value must have the form jdbc:postgresql://host:port/database, with no user and no password.
+      # The default is the db service. Your own value must have the form jdbc:postgresql://host:port/database, with no user and no password.
       DATABASE_URL: ${DATABASE_URL:-jdbc:postgresql://db:5432/${BOT_DB_NAME:-portal}}
-      BOT_DB_HOST: db
-      BOT_DB_PORT: 5432
       BOT_DB_NAME: ${BOT_DB_NAME:-portal}
       BOT_DB_USER: ${BOT_DB_USER:-portal}
       BOT_DB_PASS: ${BOT_DB_PASS:-portal}
@@ -57,7 +59,8 @@ services:
       retries: 3
       start_period: 60s
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - portal-net
     deploy:
