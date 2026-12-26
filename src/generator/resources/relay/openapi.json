@@ -14,7 +14,7 @@
       "name": "MIT"
     },
     "title": "FoundryVTT REST API",
-    "version": "dev"
+    "version": "4.0.2"
   },
   "openapi": "3.0.3",
   "paths": {

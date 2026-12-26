@@ -1,4 +1,4 @@
 # SHA-256 of the relay OpenAPI document that the capability registry is generated from.
 # Do not edit. Refresh with scripts/fetch-relay-spec.sh.
-# source: tag 4.0.0, https://github.com/ThreeHats/foundryvtt-rest-api-relay/blob/4.0.0/public/openapi.json
-31ba428b95a210d378fe6c9bfb6cbc9b597034ea190fbeaffacb0c5a21b7c84f  openapi.json
+# source: tag 4.0.2, https://github.com/ThreeHats/foundryvtt-rest-api-relay/releases/download/4.0.2/openapi.json
+1224492afb1e1305342b193f2662ed8c01e7cab55c89d8ea81c3e61359660154  openapi.json

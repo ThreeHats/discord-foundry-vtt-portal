@@ -2,8 +2,9 @@
 # Pins the relay OpenAPI document that the capability generator reads.
 #
 #   scripts/fetch-relay-spec.sh <tag>
-#       Downloads public/openapi.json of that relay tag from GitHub.
-#       Tags have no "v" prefix, for example 4.0.0.
+#       Downloads the openapi.json asset of the GitHub release of that relay
+#       tag. Tags have no "v" prefix, for example 4.0.2. The file in the git
+#       tree of a tag has the version "dev", thus the script does not read it.
 #   scripts/fetch-relay-spec.sh --local <relay tree> <label>
 #       Reads public/openapi.json of the HEAD commit of a local relay checkout
 #       and records the label and that commit. The script does not read the
@@ -45,8 +46,10 @@ else
     case "$tag" in
         v*) echo "relay tags have no \"v\" prefix: use ${tag#v}" >&2; exit 2 ;;
     esac
-    curl -fsSL "https://raw.githubusercontent.com/$REPO/$tag/public/openapi.json" -o "$tmp"
-    source_line="# source: tag $tag, https://github.com/$REPO/blob/$tag/public/openapi.json"
+    url="https://github.com/$REPO/releases/download/$tag/openapi.json"
+    curl -fsSL "$url" -o "$tmp" \
+        || { echo "cannot download $url. Make sure that release $tag has the asset openapi.json." >&2; exit 1; }
+    source_line="# source: tag $tag, $url"
 fi
 
 python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$tmp" \

@@ -12,8 +12,8 @@ The build input is in `src/generator/resources/relay/`:
 - `SOURCES.sha256`: the source of that document (a relay tag, or a local relay commit) and
   its SHA-256 hash.
 
-`scripts/fetch-relay-spec.sh <tag>` downloads the document of a relay tag, for example
-`4.0.0`. `scripts/fetch-relay-spec.sh --local <relay tree> <label>` copies it from a local
+`scripts/fetch-relay-spec.sh <tag>` downloads the `openapi.json` asset of a relay release, for
+example `4.0.2`. `scripts/fetch-relay-spec.sh --local <relay tree> <label>` copies it from a local
 relay checkout. The script writes both files. The build reads only these files and does not
 go on the network. The jar does not contain the document.
 
