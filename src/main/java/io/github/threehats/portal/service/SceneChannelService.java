@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.github.threehats.portal.bot.DiscordBotService;
 import io.github.threehats.portal.format.Pings;
 import io.github.threehats.portal.format.Texts;
+import io.github.threehats.portal.interaction.WorldScope;
 import io.github.threehats.portal.menu.feed.FeedCache;
 import io.github.threehats.portal.persistence.GuildConfig;
 import io.github.threehats.portal.persistence.GuildConfigRepository;
@@ -73,7 +74,7 @@ public class SceneChannelService {
         GuildConfig cfg = guildConfigRepo.findById(guild.guildId);
         if (cfg == null || cfg.sceneChannelId == null) return;
 
-        GuildMessageChannel channel = botService.getJda().getChannelById(GuildMessageChannel.class, cfg.sceneChannelId);
+        GuildMessageChannel channel = WorldScope.channel(botService.getJda(), cfg.guildId, cfg.sceneChannelId);
         if (channel == null) return;
 
         FoundrySceneClient.SceneImage image = partyImage(guild, sceneId);

@@ -16,7 +16,10 @@ import io.github.threehats.portal.commands.SceneFromMap;
 import io.github.threehats.portal.commands.SettingsHub;
 import io.github.threehats.portal.commands.SetupCommands;
 import io.github.threehats.portal.commands.SheetHub;
+import io.github.threehats.portal.commands.SwitchWorldCommand;
 import io.github.threehats.portal.commands.WorldHub;
+import io.github.threehats.portal.interaction.BotGuild;
+import io.github.threehats.portal.interaction.BotUser;
 import io.github.threehats.portal.format.EmbedFactory;
 import io.github.threehats.portal.format.RelayText;
 import io.github.threehats.portal.menu.CapabilitySearch;
@@ -25,6 +28,7 @@ import io.github.threehats.portal.menu.MenuHub;
 import io.github.threehats.portal.menu.MenuIds;
 import io.github.threehats.portal.persistence.GuildConfig;
 import io.github.threehats.portal.persistence.GuildConfigRepository;
+import io.github.threehats.portal.persistence.InteractionWorld;
 import io.github.threehats.portal.service.GuildContextService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.control.ActivateRequestContext;
@@ -45,8 +49,8 @@ import java.util.function.Consumer;
 /**
  * Sends each interaction to its handler, after the access gate.
  *
- * <p>The gate: a user with no verified link in the current world can run only {@code /link}
- * and {@code /help}. A server admin can also open {@code /settings} and its controls, for the
+ * <p>A member without a verified link can run {@code /switch-world}, {@code /link}
+ * and {@code /help}. A server admin can also open {@code /settings} and its controls for the
  * pairing and the bot settings. Every other command, control and autocomplete answers
  * privately, or with an empty list, and makes no relay call. The handlers test the GM level
  * themselves.
@@ -57,8 +61,10 @@ public class SlashCommandRouter {
     private static final Logger log = Logger.getLogger(SlashCommandRouter.class);
 
     /** The commands that a user with no link can run. */
-    private static final Set<String> OPEN_COMMANDS = Set.of("link", "help");
+    private static final Set<String> OPEN_COMMANDS = Set.of("link", "help", "switch-world");
 
+    @Inject InteractionWorld world;
+    @Inject SwitchWorldCommand switchWorld;
     @Inject GuildContextService guildCtx;
     @Inject GuildConfigRepository guilds;
 
@@ -84,12 +90,26 @@ public class SlashCommandRouter {
     @ActivateRequestContext
     public void route(BotInteraction event) {
         try {
+            if ("settings".equals(event.getName())) world.useShared();
+            else if (!begin(event.getGuild(), event.getUser(), event::replyPrivately)) return;
             if (admitted(event)) {
                 dispatch(event);
             }
         } catch (Exception e) {
             reportError(event, e);
         }
+    }
+
+    /** A component from the previous world must never act on an identically named actor here. */
+    private boolean begin(BotGuild guild, BotUser user, Consumer<MessageEmbed> refuse) {
+        if (guild == null || user == null) {
+            world.useShared();
+            return true;
+        }
+        if (!world.begin(guild.getId(), user.getId(), guild.sourceMessageId())) return true;
+        refuse.accept(EmbedFactory.error("World changed",
+            "This control belongs to an earlier world. Run the command again."));
+        return false;
     }
 
     /** The gate for a slash command. Outside a server, the handler answers. */
@@ -131,6 +151,7 @@ public class SlashCommandRouter {
             }
             case "help"         -> help.handle(event);
             case "link"         -> link.handle(event);
+            case "switch-world" -> switchWorld.show(event);
             default -> event.replyPrivately(EmbedFactory.error("Unknown command",
                 "The bot has no `/" + name + "` command."));
         }
@@ -160,6 +181,8 @@ public class SlashCommandRouter {
                                                           String typed, String guildId,
                                                           String userId, boolean serverAdmin) {
         try {
+            if ("settings".equals(command)) world.useShared();
+            else world.begin(guildId, userId, 0);
             if ("link".equals(command) && LinkCommand.USER_OPTION.equals(option)) {
                 return link.suggest(guildId, typed);
             }
@@ -191,11 +214,18 @@ public class SlashCommandRouter {
     public void routeSelect(BotSelectInteraction event) {
         String id = event.getComponentId();
         try {
+            if (id.startsWith(SwitchWorldCommand.PICK)) {
+                switchWorld.pick(event);
+                return;
+            }
             if (id.startsWith(LinkCommand.PICK)) {
+                world.useShared();
                 link.handlePick(event);
                 return;
             }
             boolean settings = id.startsWith("settings:") || id.startsWith("world-select:");
+            if (settings) world.useShared();
+            else if (!begin(event.getGuild(), event.getUser(), event::replyEphemeral)) return;
             if (!settings && !guildCtx.requireLink(SyntheticInteraction.from(event).ephemeral()
                     .acknowledgeWith(event::deferEdit).build())) {
                 return;
@@ -234,6 +264,8 @@ public class SlashCommandRouter {
             // The Remove button of /link acts only on the row of the user who clicks. A user
             // whose link is not valid now must still be able to remove it. The pairing button
             // is for a member who has no link yet.
+            if (id.startsWith("settings:") || id.startsWith(LinkCommand.PAIR)) world.useShared();
+            else if (!begin(event.getGuild(), event.getUser(), event::replyEphemeral)) return;
             if (id.equals(LinkCommand.REMOVE)) {
                 link.handleButton(event);
                 return;
@@ -276,6 +308,8 @@ public class SlashCommandRouter {
     public void routeModal(BotModalInteraction event) {
         String id = event.getModalId();
         try {
+            if (id.startsWith("settings:")) world.useShared();
+            else if (!begin(event.getGuild(), event.getUser(), event::replyEphemeral)) return;
             if (!id.startsWith("settings:") && !guildCtx.requireLink(SyntheticInteraction.from(event)
                     .ephemeral().acknowledgeWith(() -> acknowledgeModal(event)).build())) {
                 return;

@@ -5,6 +5,7 @@ import io.github.threehats.portal.bot.DiscordBotService;
 import io.github.threehats.portal.format.EncounterEmbeds;
 import io.github.threehats.portal.format.EmbedFactory;
 import io.github.threehats.portal.format.Pings;
+import io.github.threehats.portal.interaction.WorldScope;
 import io.github.threehats.portal.persistence.GuildConfig;
 import io.github.threehats.portal.persistence.GuildConfigRepository;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -85,7 +86,7 @@ public class EncounterTrackerService {
 
     private GuildMessageChannel encounterChannel(GuildConfig guild) {
         if (guild.encounterChannelId == null || botService.getJda() == null) return null;
-        return botService.getJda().getChannelById(GuildMessageChannel.class, guild.encounterChannelId);
+        return WorldScope.channel(botService.getJda(), guild.guildId, guild.encounterChannelId);
     }
 
     /**
@@ -131,7 +132,7 @@ public class EncounterTrackerService {
         if (cfg == null) return;
 
         if (cfg.encounterChannelId != null && cfg.encounterMessageId != null) {
-            GuildMessageChannel channel = botService.getJda().getChannelById(GuildMessageChannel.class, cfg.encounterChannelId);
+            GuildMessageChannel channel = WorldScope.channel(botService.getJda(), cfg.guildId, cfg.encounterChannelId);
             if (channel != null) {
                 MessageEmbed endEmbed = EmbedFactory.base("Encounter ended", EmbedFactory.COLOR_NORMAL)
                     .setDescription("Encounter ended after **" + rounds + "** round" + (rounds == 1 ? "" : "s") + ".")
@@ -154,7 +155,7 @@ public class EncounterTrackerService {
         GuildConfig cfg = guildConfigRepo.findById(guild.guildId);
         if (cfg == null || cfg.encounterChannelId == null) return;
 
-        GuildMessageChannel channel = botService.getJda().getChannelById(GuildMessageChannel.class, cfg.encounterChannelId);
+        GuildMessageChannel channel = WorldScope.channel(botService.getJda(), cfg.guildId, cfg.encounterChannelId);
         if (channel == null) return;
 
         MessageEmbed embed = EncounterEmbeds.roster(EncounterEmbeds.publicView(encounter), title(encounter)).build();

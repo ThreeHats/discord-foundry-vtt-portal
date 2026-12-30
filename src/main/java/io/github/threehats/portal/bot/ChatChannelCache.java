@@ -53,7 +53,7 @@ public class ChatChannelCache {
 
     @ActivateRequestContext
     Optional<String> load(String guildId) {
-        return guildConfigRepo.findByGuildId(guildId)
+        return guildConfigRepo.findShared(guildId)
             .map(guild -> guild.chatChannelId)
             .filter(id -> !id.isBlank());
     }

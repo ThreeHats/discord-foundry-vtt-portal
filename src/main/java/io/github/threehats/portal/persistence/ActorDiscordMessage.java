@@ -12,7 +12,7 @@ import jakarta.persistence.UniqueConstraint;
 })
 public class ActorDiscordMessage extends PanacheEntity {
 
-    @Column(name = "guild_id", nullable = false, length = 20)
+    @Column(name = "guild_id", nullable = false, length = 41)
     public String guildId;
 
     @Column(name = "actor_uuid", nullable = false, length = 255)

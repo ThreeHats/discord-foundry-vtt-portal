@@ -5,11 +5,13 @@ import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.modals.Modal;
 
 public class JdaBotButtonInteraction implements BotButtonInteraction {
+    private final BotGuild guild;
     private final ButtonInteractionEvent event;
     private final JdaBotHook hook;
 
     public JdaBotButtonInteraction(ButtonInteractionEvent event) {
         this.event = event;
+        this.guild = JdaBotGuild.from(event);
         this.hook = new JdaBotHook(event.getHook());
     }
 
@@ -19,7 +21,7 @@ public class JdaBotButtonInteraction implements BotButtonInteraction {
 
     @Override
     public BotUser getUser() { return new JdaBotUser(event.getUser()); }
-    public BotGuild getGuild() { return event.getGuild() != null ? new JdaBotGuild(event.getGuild()) : null; }
+    public BotGuild getGuild() { return guild; }
     public void deferEdit() { event.deferEdit().queue(); }
     public BotHook getHook() { return hook; }
 

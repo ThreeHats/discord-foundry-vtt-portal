@@ -55,7 +55,7 @@ public class ChatCommands {
             // the speaker. The message came from Discord, so the chat stream posts no copy.
             String html = FoundryHtml.escape(content);
             String actorUuid = speaker(guild, event);
-            sseManager.suppressNextEcho(guild.guildId, html);
+            if (guild.personalUserId == null) sseManager.suppressNextEcho(guild.guildId, html);
             coreClient.sendChatMessage(guild, html, null, null, foundryUserId, actorUuid);
             event.getHook().sendMessageEmbeds(EmbedFactory.success("Message sent",
                 "\"" + truncate(content, 200) + "\"")).queue();

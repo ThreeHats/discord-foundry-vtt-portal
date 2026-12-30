@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 })
 public class UserMapping extends PanacheEntity {
 
-    @Column(name = "guild_id", nullable = false, length = 20)
+    @Column(name = "guild_id", nullable = false, length = 41)
     public String guildId;
 
     @Column(name = "client_id", length = 128)

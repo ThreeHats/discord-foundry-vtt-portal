@@ -11,12 +11,14 @@ import io.github.threehats.portal.format.Pings;
 import io.github.threehats.portal.format.RollFormatter;
 import io.github.threehats.portal.format.Texts;
 import io.github.threehats.portal.format.WhisperDm;
+import io.github.threehats.portal.interaction.WorldScope;
 import io.github.threehats.portal.menu.feed.FeedCache;
 import io.github.threehats.portal.persistence.GuildConfig;
 import io.github.threehats.portal.persistence.GuildConfigRepository;
 import io.github.threehats.portal.persistence.UserMapping;
 import io.github.threehats.portal.persistence.UserMappingRepository;
 import io.github.threehats.portal.relay.FoundryCoreClient;
+import io.github.threehats.portal.relay.FoundryServers;
 import io.github.threehats.portal.relay.FoundryEncounterClient;
 import io.github.threehats.portal.relay.FoundryRelayClient;
 import io.github.threehats.portal.relay.RelayException;
@@ -24,6 +26,7 @@ import io.github.threehats.portal.service.ActiveActorService;
 import io.github.threehats.portal.service.ActorSheetService;
 import io.github.threehats.portal.service.EncounterTrackerService;
 import io.github.threehats.portal.service.KeyCipher;
+import io.github.threehats.portal.service.LinkVerificationService;
 import io.github.threehats.portal.service.SceneChannelService;
 import io.vertx.core.Vertx;
 import io.vertx.core.buffer.Buffer;
@@ -35,7 +38,7 @@ import io.vertx.core.http.RequestOptions;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.inject.Inject;
-import jakarta.transaction.Transactional;
+import jakarta.persistence.LockModeType;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.MessageEmbed;
@@ -53,6 +56,7 @@ import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -95,6 +99,7 @@ public class SseSubscriptionManager {
     /** How much of a refused answer the bot reads for the log. */
     static final int MAX_ERROR_BODY_BYTES = 512;
 
+    @Inject FoundryServers servers = FoundryServers.UNRESTRICTED;
     @Inject Vertx vertx;
     @Inject ObjectMapper objectMapper;
     @Inject GuildConfigRepository guildConfigRepo;
@@ -107,6 +112,10 @@ public class SseSubscriptionManager {
     @Inject KeyCipher keyCipher;
     @Inject DiscordBotService botService;
     @Inject ActiveActorService activeActors;
+    @Inject LinkVerificationService links;
+
+    private volatile long serverTimer = -1;
+    private final AtomicBoolean refreshing = new AtomicBoolean();
 
     LongSupplier clock = System::currentTimeMillis;
 
@@ -184,6 +193,7 @@ public class SseSubscriptionManager {
     }
 
     public void subscribe(GuildConfig guild) {
+        if (!servers.permits(guild)) return;
         if (guild.rollChannelId != null && !guild.rollChannelId.isBlank()) {
             openStream(guild, "/rolls/subscribe", "roll", rollHandles, this::handleRollEvent);
         }
@@ -217,6 +227,10 @@ public class SseSubscriptionManager {
     }
 
     public void unsubscribeAll() {
+        if (serverTimer >= 0) {
+            vertx.cancelTimer(serverTimer);
+            serverTimer = -1;
+        }
         rollHandles.values().forEach(this::closeHandle);
         chatHandles.values().forEach(this::closeHandle);
         encounterHandles.values().forEach(this::closeHandle);
@@ -231,8 +245,22 @@ public class SseSubscriptionManager {
         whisperHandles.clear();
     }
 
-    @Transactional
+    @ActivateRequestContext
     public void resubscribeEnabled() {
+        if (servers.restricted()) {
+            if (serverTimer >= 0) return;
+            serverTimer = vertx.setPeriodic(1, 60_000, id -> {
+                if (!refreshing.compareAndSet(false, true)) return;
+                vertx.executeBlocking(() -> {
+                    refreshServers();
+                    return null;
+                }, false).onComplete(result -> {
+                    refreshing.set(false);
+                    if (result.failed()) log.warn("Could not refresh Foundry servers", result.cause());
+                });
+            });
+            return;
+        }
         List<GuildConfig> configs = guildConfigRepo.listAll();
         log.infof("Resubscribing: found %d guild(s)", configs.size());
         for (GuildConfig guild : configs) {
@@ -247,10 +275,62 @@ public class SseSubscriptionManager {
         }
     }
 
+    /** Check the relay outside a transaction, including for servers with streaming off. */
+    @ActivateRequestContext
+    void refreshServers() {
+        for (GuildConfig guild : guildConfigRepo.listAll()) {
+            if (serverTimer < 0) return;
+            if (!botIsIn(guild.guildId)) continue;
+            try {
+                guildConfigRepo.getEntityManager().detach(guild);
+                refreshServer(guild);
+            } catch (RuntimeException e) {
+                servers.forget(guild.guildId);
+                unsubscribe(guild.guildId);
+                log.warnf("Could not check the Foundry server for %s: %s", guild.guildId, e.getMessage());
+            }
+        }
+    }
+
+    void refreshServer(GuildConfig guild) {
+        coreClient.getClients(guild);
+        String target = servers.currentClient(guild);
+        String scope = guild.guildId;
+        if (target == null) {
+            unsubscribe(scope);
+            return;
+        }
+        GuildConfig selected = guild;
+        if (guild.foundryServer == null || !target.equals(guild.clientId)) {
+            selected = guildConfigRepo.inTransaction(() -> {
+                GuildConfig row = guildConfigRepo.findById(scope, LockModeType.PESSIMISTIC_WRITE);
+                if (row == null || !row.samePairing(guild) || !Objects.equals(row.clientId, guild.clientId)
+                        || !Objects.equals(row.foundryServer, guild.foundryServer)) return null;
+                servers.select(row, target);
+                guildConfigRepo.changed(scope);
+                return row;
+            });
+            if (selected == null) return;
+            unsubscribe(scope);
+            links.endRequests(scope);
+            links.dropUserLists(scope);
+            links.bindPairingWorld(selected);
+        }
+        if (selected.sseEnabled && botService.getJda() != null && botIsIn(scope) && !hasStreams(scope)) {
+            subscribe(selected);
+        }
+    }
+
+    private boolean hasStreams(String scope) {
+        return rollHandles.containsKey(scope) || chatHandles.containsKey(scope)
+            || encounterHandles.containsKey(scope) || actorHandles.containsKey(scope)
+            || sceneHandles.containsKey(scope) || whisperHandles.containsKey(scope);
+    }
+
     /** Opens the streams of one guild again, for a server that the bot joins a second time. */
     @ActivateRequestContext
     public void resubscribeGuild(String guildId) {
-        guildConfigRepo.findByGuildId(guildId).filter(guild -> guild.sseEnabled).ifPresent(this::subscribe);
+        guildConfigRepo.findShared(guildId).filter(guild -> guild.sseEnabled).ifPresent(this::subscribe);
     }
 
     /**
@@ -258,11 +338,16 @@ public class SseSubscriptionManager {
      * stays after the bot leaves, and its key can still read the world. A server that Discord
      * cannot reach now is still a server of the bot.
      */
-    private boolean botIsIn(String guildId) {
+    private boolean botIsIn(String scope) {
+        String guildId = WorldScope.guildId(scope);
+        String category = WorldScope.categoryId(scope);
+        if (category != null && !WorldScope.categories().contains(category)) return false;
         JDA jda = botService.getJda();
         if (jda == null) return true;
         try {
-            return jda.getGuildById(guildId) != null || jda.isUnavailable(Long.parseUnsignedLong(guildId));
+            var guild = jda.getGuildById(guildId);
+            if (guild == null) return jda.isUnavailable(Long.parseUnsignedLong(guildId));
+            return category == null || guild.getCategoryById(category) != null;
         } catch (NumberFormatException e) {
             return false;
         }
@@ -306,6 +391,11 @@ public class SseSubscriptionManager {
     private void connectSse(GuildConfig guild, String path, SseHandle handle,
                             SseEventHandler handler, int reconnectDelayMs) {
         if (handle.closed) return;
+        if (!servers.permits(guild)) {
+            handle.owner.remove(guild.guildId, handle);
+            closeHandle(handle);
+            return;
+        }
         String apiKey;
         try {
             apiKey = guild.apiKey(keyCipher);
@@ -417,6 +507,7 @@ public class SseSubscriptionManager {
 
     private void dispatch(GuildConfig guild, SseHandle handle, SseEventHandler handler,
                           String eventType, String rawEvent) {
+        if (handle.closed || !servers.permits(guild)) return;
         // The relay can refuse a stream after the 200 answer, for example at its connection
         // limit. It then sends one error event and ends the stream.
         if ("error".equals(eventType)) {
@@ -497,13 +588,13 @@ public class SseSubscriptionManager {
      * know gives one WARN for each stream, because nothing in Discord shows the fault.
      */
     private GuildMessageChannel channel(GuildConfig guild, String streamType, String channelId) {
-        GuildMessageChannel channel = botService.getJda().getChannelById(GuildMessageChannel.class, channelId);
+        GuildMessageChannel channel = WorldScope.channel(botService.getJda(), guild.guildId, channelId);
         // During an outage of Discord, JDA knows no channel of the server. The channel is
         // then not deleted, and an admin can do nothing.
         if (channel == null && discordCannotReach(guild.guildId)) return null;
         if (channel == null && missingChannels.add(guild.guildId + "|" + streamType + "|" + channelId)) {
             log.warnf("The %s stream of guild %s has no channel to post in: channel %s is deleted, "
-                + "or it is not a channel with messages. A server admin must choose a channel with `/settings`.",
+                + "outside this world, or unable to receive messages. A server admin must choose a channel with `/settings`.",
                 streamType, guild.guildId, channelId);
         }
         return channel;
@@ -511,7 +602,7 @@ public class SseSubscriptionManager {
 
     private boolean discordCannotReach(String guildId) {
         try {
-            return botService.getJda().isUnavailable(Long.parseUnsignedLong(guildId));
+            return botService.getJda().isUnavailable(Long.parseUnsignedLong(WorldScope.guildId(guildId)));
         } catch (NumberFormatException e) {
             return false;
         }

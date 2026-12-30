@@ -1,9 +1,14 @@
 package io.github.threehats.portal.sse;
 
 import io.github.threehats.portal.bot.DiscordBotService;
+import io.github.threehats.portal.interaction.WorldScope;
 import io.github.threehats.portal.persistence.GuildConfig;
 import io.github.threehats.portal.persistence.GuildConfigRepository;
+import io.github.threehats.portal.relay.FoundryCoreClient;
+import io.github.threehats.portal.relay.FoundryServers;
 import io.github.threehats.portal.service.KeyCipher;
+import io.github.threehats.portal.service.LinkVerificationService;
+import jakarta.persistence.LockModeType;
 import io.vertx.core.Future;
 import io.vertx.core.Vertx;
 import io.vertx.core.http.HttpClient;
@@ -11,6 +16,7 @@ import io.vertx.core.http.HttpClientOptions;
 import io.vertx.core.http.RequestOptions;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.channel.concrete.Category;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -18,10 +24,13 @@ import org.mockito.ArgumentCaptor;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -96,12 +105,71 @@ class GuildMembershipStreamTest {
     }
 
     @Test
+    void stoppingOneWorldLeavesTheOtherTwoStreamsOpen() {
+        Guild server = jda.getGuildById(HERE);
+        Category category = mock(Category.class);
+        when(server.getCategoryById(any(String.class))).thenReturn(category);
+        List<GuildConfig> worlds = List.of(guild("900/101"), guild("900/102"), guild("900/103"), guild("900/104"));
+        for (GuildConfig world : worlds) {
+            world.relayUrl = "http://relay.local:3010";
+            world.clientId = "world-" + WorldScope.categoryId(world.guildId);
+        }
+        when(guilds.listAll()).thenReturn(worlds);
+        try (var scopes = mockStatic(WorldScope.class, CALLS_REAL_METHODS)) {
+            scopes.when(WorldScope::categories).thenReturn(Set.of("101", "102", "103"));
+            manager.resubscribeEnabled();
+        }
+        ArgumentCaptor<RequestOptions> requests = ArgumentCaptor.forClass(RequestOptions.class);
+        verify(client, times(3)).request(requests.capture());
+        assertEquals(List.of("/chat/subscribe?clientId=world-101", "/chat/subscribe?clientId=world-102",
+            "/chat/subscribe?clientId=world-103"), requests.getAllValues().stream().map(RequestOptions::getURI).toList());
+        manager.unsubscribe("900/102");
+        verify(client, times(1)).close();
+        manager.unsubscribeAll();
+        verify(client, times(3)).close();
+    }
+
+    @Test
+    void switchingWorldsRestartsOnlyTheStreamOfThePinnedServer() throws Exception {
+        manager.servers = new FoundryServers(List.of("foundry01", "foundry02"));
+        manager.links = mock(LinkVerificationService.class);
+        manager.coreClient = mock(FoundryCoreClient.class);
+        GuildConfig guild = guild(HERE);
+        guild.foundryServer = "foundry01";
+        manager.subscribe(guild);
+        verify(vertx, never()).createHttpClient(any(HttpClientOptions.class));
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        var first = json.readTree("""
+            [{"customName":"foundry01","clientId":"client-a","isOnline":true}]
+            """);
+        var second = json.readTree("""
+            [{"customName":"foundry02","clientId":"other","isOnline":true},
+             {"customName":"foundry01","clientId":"client-b","isOnline":true}]
+            """);
+        when(manager.coreClient.getClients(guild))
+            .thenAnswer(call -> manager.servers.filter(guild, first))
+            .thenAnswer(call -> manager.servers.filter(guild, second));
+        when(guilds.findById(HERE, LockModeType.PESSIMISTIC_WRITE)).thenReturn(guild);
+        when(guilds.inTransaction(any())).thenAnswer(call -> ((java.util.function.Supplier<?>) call.getArgument(0)).get());
+        manager.refreshServer(guild);
+        manager.refreshServer(guild);
+        assertEquals("client-b", guild.clientId);
+        assertEquals("foundry01", guild.foundryServer);
+        verify(client).close();
+        verify(manager.links).endRequests(HERE);
+        ArgumentCaptor<RequestOptions> requests = ArgumentCaptor.forClass(RequestOptions.class);
+        verify(client, times(2)).request(requests.capture());
+        assertEquals(List.of("/chat/subscribe?clientId=client-a", "/chat/subscribe?clientId=client-b"),
+            requests.getAllValues().stream().map(RequestOptions::getURI).toList());
+    }
+
+    @Test
     void aServerThatTheBotJoinsAgainGetsItsStreams() {
         GuildConfig off = guild(LEFT);
         off.sseEnabled = false;
-        when(guilds.findByGuildId(HERE)).thenReturn(Optional.of(guild(HERE)));
-        when(guilds.findByGuildId(LEFT)).thenReturn(Optional.of(off));
-        when(guilds.findByGuildId(OUTAGE)).thenReturn(Optional.empty());
+        when(guilds.findShared(HERE)).thenReturn(Optional.of(guild(HERE)));
+        when(guilds.findShared(LEFT)).thenReturn(Optional.of(off));
+        when(guilds.findShared(OUTAGE)).thenReturn(Optional.empty());
 
         manager.resubscribeGuild(HERE);
         manager.resubscribeGuild(LEFT);
@@ -115,7 +183,7 @@ class GuildMembershipStreamTest {
     void theClientIdGoesIntoTheQueryAsOneValue() {
         GuildConfig odd = guild(HERE);
         odd.clientId = "client a&x=1";
-        when(guilds.findByGuildId(HERE)).thenReturn(Optional.of(odd));
+        when(guilds.findShared(HERE)).thenReturn(Optional.of(odd));
 
         manager.resubscribeGuild(HERE);
 

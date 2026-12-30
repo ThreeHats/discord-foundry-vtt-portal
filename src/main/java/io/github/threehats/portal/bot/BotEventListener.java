@@ -6,12 +6,15 @@ import io.github.threehats.portal.interaction.JdaBotEntitySelectInteraction;
 import io.github.threehats.portal.interaction.JdaBotInteraction;
 import io.github.threehats.portal.interaction.JdaBotModalInteraction;
 import io.github.threehats.portal.interaction.JdaBotSelectInteraction;
+import io.github.threehats.portal.interaction.WorldScope;
 import io.github.threehats.portal.menu.CapabilitySearch;
 import io.github.threehats.portal.sse.SseSubscriptionManager;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
+import net.dv8tion.jda.api.entities.channel.concrete.Category;
 import net.dv8tion.jda.api.entities.emoji.Emoji;
+import net.dv8tion.jda.api.events.channel.ChannelDeleteEvent;
 import net.dv8tion.jda.api.events.guild.GuildJoinEvent;
 import net.dv8tion.jda.api.events.guild.GuildLeaveEvent;
 import net.dv8tion.jda.api.events.guild.UnavailableGuildLeaveEvent;
@@ -30,6 +33,7 @@ import org.jboss.logging.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Receives the gateway events of JDA. It gives each interaction to the
@@ -62,7 +66,7 @@ public class BotEventListener extends ListenerAdapter {
     @Override
     public void onGuildLeave(GuildLeaveEvent event) {
         try {
-            streams.unsubscribe(event.getGuild().getId());
+            closeStreams(event.getGuild().getId());
             log.infof("The bot left guild %s. Its streams are closed.", event.getGuild().getId());
         } catch (Exception e) {
             log.errorf(e, "Could not close the streams of guild %s", event.getGuild().getId());
@@ -76,10 +80,22 @@ public class BotEventListener extends ListenerAdapter {
     @Override
     public void onUnavailableGuildLeave(UnavailableGuildLeaveEvent event) {
         try {
-            streams.unsubscribe(event.getGuildId());
+            closeStreams(event.getGuildId());
             log.infof("The bot left guild %s. Its streams are closed.", event.getGuildId());
         } catch (Exception e) {
             log.errorf(e, "Could not close the streams of guild %s", event.getGuildId());
+        }
+    }
+
+    private void closeStreams(String guildId) {
+        streams.unsubscribe(guildId);
+        for (String id : WorldScope.categories()) streams.unsubscribe(WorldScope.categoryKey(guildId, id));
+    }
+
+    @Override
+    public void onChannelDelete(ChannelDeleteEvent event) {
+        if (event.getChannel() instanceof Category category) {
+            streams.unsubscribe(WorldScope.categoryKey(category.getGuild().getId(), category.getId()));
         }
     }
 
@@ -87,7 +103,14 @@ public class BotEventListener extends ListenerAdapter {
     @Override
     public void onGuildJoin(GuildJoinEvent event) {
         try {
-            streams.resubscribeGuild(event.getGuild().getId());
+            String guildId = event.getGuild().getId();
+            streams.resubscribeGuild(guildId);
+            Set<String> enabled = WorldScope.categories();
+            for (Category category : event.getGuild().getCategories()) {
+                if (enabled.contains(category.getId())) {
+                    streams.resubscribeGuild(WorldScope.categoryKey(guildId, category.getId()));
+                }
+            }
         } catch (Exception e) {
             log.errorf(e, "Could not open the streams of guild %s", event.getGuild().getId());
         }
@@ -123,7 +146,7 @@ public class BotEventListener extends ListenerAdapter {
                 && (member.hasPermission(Permission.MANAGE_SERVER) || member.isOwner());
             List<CapabilitySearch.Suggestion> found = router.autocomplete(
                 event.getName(), focused.getName(), focused.getValue(),
-                event.getGuild() == null ? null : event.getGuild().getId(),
+                event.getGuild() == null ? null : WorldScope.key(event.getGuild().getId(), event.getChannel()),
                 event.getUser().getId(), serverAdmin);
             List<Command.Choice> choices = new ArrayList<>(found.size());
             for (CapabilitySearch.Suggestion suggestion : found) {
@@ -196,7 +219,7 @@ public class BotEventListener extends ListenerAdapter {
         if (content.isEmpty()) return;
 
         MessageRelayService.Outcome outcome = messageRelay.submit(
-            event.getGuild().getId(),
+            WorldScope.key(event.getGuild().getId(), event.getChannel()),
             event.getChannel().getId(),
             event.getAuthor().getId(),
             content

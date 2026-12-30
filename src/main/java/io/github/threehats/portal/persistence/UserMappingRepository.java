@@ -86,7 +86,7 @@ public class UserMappingRepository implements PanacheRepository<UserMapping> {
     @Transactional
     public boolean saveCodeLinkOfPairing(GuildConfig asRead, String discordUserId, String foundryUserId,
                                          String foundryUserName, Integer foundryRole) {
-        if (!lockIfSamePairing(asRead)) {
+        if (!lockIfSamePairing(asRead, discordUserId)) {
             return false;
         }
         saveCodeLink(asRead.guildId, asRead.clientId, discordUserId, foundryUserId, foundryUserName, foundryRole);
@@ -111,7 +111,7 @@ public class UserMappingRepository implements PanacheRepository<UserMapping> {
     @Transactional
     public Stored saveGmLinkOfPairing(GuildConfig asRead, String discordUserId, String foundryUserId,
                                       String foundryUserName, Integer foundryRole, String linkedBy) {
-        if (!lockIfSamePairing(asRead)) {
+        if (!lockIfSamePairing(asRead, null)) {
             return Stored.GUILD_CHANGED;
         }
         return saveGmLink(asRead.guildId, asRead.clientId, discordUserId, foundryUserId, foundryUserName,
@@ -126,7 +126,7 @@ public class UserMappingRepository implements PanacheRepository<UserMapping> {
     @Transactional
     public Stored savePairingLinkOfPairing(GuildConfig asRead, String discordUserId, String foundryUserId,
                                            String foundryUserName, Integer foundryRole) {
-        if (!lockIfSamePairing(asRead)) {
+        if (!lockIfSamePairing(asRead, null)) {
             return Stored.GUILD_CHANGED;
         }
         return savePairingLink(asRead.guildId, asRead.clientId, discordUserId, foundryUserId, foundryUserName,
@@ -138,12 +138,13 @@ public class UserMappingRepository implements PanacheRepository<UserMapping> {
      *
      * @return true when the row has the relay, the world and the stored key of {@code asRead}
      */
-    private boolean lockIfSamePairing(GuildConfig asRead) {
+    private boolean lockIfSamePairing(GuildConfig asRead, String member) {
         GuildConfig current = getEntityManager().find(GuildConfig.class, asRead.guildId, LockModeType.PESSIMISTIC_READ);
-        return current != null
-                && Objects.equals(current.relayUrl, asRead.relayUrl)
-                && Objects.equals(current.clientId, asRead.clientId)
-                && Objects.equals(current.storedApiKey, asRead.storedApiKey);
+        if (current == null || !current.samePairing(asRead)) return false;
+        if (asRead.personalUserId == null) return Objects.equals(current.clientId, asRead.clientId);
+        if (!asRead.personalUserId.equals(member)) return false;
+        UserWorld choice = getEntityManager().find(UserWorld.class, new UserWorld.Key(asRead.guildId, member));
+        return choice != null && choice.clientId.equals(asRead.clientId);
     }
 
     /**

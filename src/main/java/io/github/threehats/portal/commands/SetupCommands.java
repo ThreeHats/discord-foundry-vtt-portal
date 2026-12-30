@@ -3,10 +3,12 @@ package io.github.threehats.portal.commands;
 import io.github.threehats.portal.bot.DiscordBotService;
 import io.github.threehats.portal.config.BotConfig;
 import io.github.threehats.portal.format.EmbedFactory;
+import io.github.threehats.portal.interaction.WorldScope;
 import io.github.threehats.portal.persistence.GuildConfig;
 import io.github.threehats.portal.persistence.GuildConfigRepository;
 import io.github.threehats.portal.persistence.UserMappingRepository;
 import io.github.threehats.portal.relay.FoundryCoreClient;
+import io.github.threehats.portal.relay.FoundryServers;
 import io.github.threehats.portal.relay.FoundryRelayClient;
 import io.github.threehats.portal.relay.RelayException;
 import io.github.threehats.portal.relay.RelayUrlPolicy;
@@ -56,6 +58,7 @@ public class SetupCommands {
 
     private static final Logger log = Logger.getLogger(SetupCommands.class);
 
+    @Inject FoundryServers servers = FoundryServers.UNRESTRICTED;
     @Inject GuildContextService guildCtx;
     @Inject GuildConfigRepository guildConfigRepo;
     @Inject SseSubscriptionManager sseManager;
@@ -89,7 +92,7 @@ public class SetupCommands {
                     String clientId = clientIdOf(c);
                     if (clientId == null || clientId.isBlank()) continue;
 
-                    String label = worldName(c);
+                    String label = servers.restricted() ? servers.label(c) : worldName(c);
                     if (label.length() > 100) label = label.substring(0, 100);
 
                     String systemTitle = c.path("systemTitle").asText(c.path("systemId").asText(""));
@@ -102,6 +105,12 @@ public class SetupCommands {
             }
 
             if (options.isEmpty()) {
+                if (servers.restricted()) {
+                    hook.sendMessageEmbeds(EmbedFactory.error("No allowed server online",
+                        "Check BOT_FOUNDRY_SERVERS. Each selected server needs one online world "
+                            + "matching its configured world ID, title or Custom Client Name.")).queue();
+                    return;
+                }
                 hook.sendMessageEmbeds(EmbedFactory.error("No worlds online",
                     "No Foundry world is online. Open your world in Foundry with the "
                         + "REST API module active, then try again.")).queue();
@@ -111,7 +120,7 @@ public class SetupCommands {
             if (options.size() == 1) {
                 String selectedId = options.get(0).getValue();
                 String selectedLabel = options.get(0).getLabel();
-                GuildConfig stored = change(guildId, row -> row.clientId = selectedId);
+                GuildConfig stored = change(guildId, row -> servers.select(row, selectedId));
                 if (stored == null) {
                     hook.sendMessageEmbeds(EmbedFactory.error("No relay", Texts.NO_RELAY)).queue();
                     return;
@@ -131,7 +140,9 @@ public class SetupCommands {
                 .build();
 
             EmbedBuilder eb = EmbedFactory.base("Choose a world", EmbedFactory.COLOR_NORMAL);
-            eb.setDescription("Multiple Foundry worlds are connected to your relay. Choose the world for this server:");
+            eb.setDescription(servers.restricted()
+                ? "Choose a Foundry server. Portal will follow its active world."
+                : "Multiple Foundry worlds are connected to your relay. Choose the world for this server:");
             hook.sendMessageEmbeds(eb.build())
                 .addComponents(ActionRow.of(menu))
                 .queue();
@@ -155,14 +166,30 @@ public class SetupCommands {
             return;
         }
 
-        GuildConfig guild = change(guildId, row -> row.clientId = selectedClientId);
+        if (servers.restricted()) {
+            GuildConfig current = guildConfigRepo.findByGuildId(guildId).orElse(null);
+            List<String> online;
+            try {
+                online = current == null ? List.of() : onlineClientIds(coreClient, current);
+            } catch (RelayException e) {
+                online = List.of();
+            }
+            if (!online.contains(selectedClientId)) {
+                event.getHook().editOriginalEmbeds(EmbedFactory.error("Server unavailable",
+                    "Choose an allowed server with an active world in `/settings`.")).queue();
+                return;
+            }
+        }
+        GuildConfig guild = change(guildId, row -> servers.select(row, selectedClientId));
         if (guild == null) {
             event.getHook().editOriginalEmbeds(EmbedFactory.error("No relay", Texts.NO_RELAY)).queue();
             return;
         }
         restartStreams(guild);
 
-        String name = findClient(coreClient, guild).map(SetupCommands::worldName).orElse(selectedClientId);
+        String name = findClient(coreClient, guild)
+            .map(client -> servers.restricted() ? servers.label(client) : worldName(client))
+            .orElse(selectedClientId);
 
         String discordUserId = event.getUser() == null ? null : event.getUser().getId();
         event.getHook().editOriginal(pairRows(guild, discordUserId), EmbedFactory.success("World connected",
@@ -219,13 +246,15 @@ public class SetupCommands {
 
             // A completed pairing deletes each link of the guild. The admin must know before the approval.
             boolean hasLinks = userMappingRepo.count("guildId", guildId) > 0;
+            String warning = WorldScope.categoryId(guildId) == null ? Texts.APPROVAL_REMOVES_LINKS
+                : "Approval removes all Foundry links in this category. Each member must link again here.";
             long minutes = Math.max(1, (Duration.between(now, expires).toSeconds() + 59) / 60);
             hook.sendMessageEmbeds(EmbedFactory.success("Relay connection requested",
                 "Approve the request in the relay dashboard: **[Approve](" + approvalUrl + ")**. "
                     + "The bot sees the approval and finishes the setup here. "
                     + "The approval link expires in " + minutes + (minutes == 1 ? " minute" : " minutes")
                     + ". Only you see these messages."
-                    + (hasLinks ? "\n\n" + Texts.APPROVAL_REMOVES_LINKS : ""))).queue();
+                    + (hasLinks ? "\n\n" + warning : ""))).queue();
 
         } catch (RelayException e) {
             hook.sendMessageEmbeds(connectFailure(e, url, guildId)).queue();
@@ -239,9 +268,12 @@ public class SetupCommands {
     static String appDescription(String memberName, String memberId, String serverName, String guildId) {
         String member = shortName(memberName, 32);
         String server = shortName(serverName, 100);
+        String category = WorldScope.categoryId(guildId);
         return "Discord bot for a Foundry world. The Discord member "
             + (member.isEmpty() ? "" : "@" + member + " ") + "(id " + memberId + ") started this request in the "
-            + "Discord server " + (server.isEmpty() ? "" : "\"" + server + "\" ") + "(id " + guildId + "). "
+            + "Discord server " + (server.isEmpty() ? "" : "\"" + server + "\" ")
+            + "(id " + WorldScope.guildId(guildId) + ")"
+            + (category == null ? "" : " in category " + category) + ". "
             + "This member gets GM access in Discord.";
     }
 
@@ -256,7 +288,7 @@ public class SetupCommands {
     private String serverName(String guildId) {
         try {
             JDA jda = botService.getJda();
-            Guild server = jda == null ? null : jda.getGuildById(guildId);
+            Guild server = jda == null ? null : jda.getGuildById(WorldScope.guildId(guildId));
             return server == null ? null : server.getName();
         } catch (RuntimeException e) {
             return null;
@@ -331,7 +363,7 @@ public class SetupCommands {
         String discovered = discoverClientId(guildOpt.get());
         GuildConfig guild = change(guildId, row -> {
             kind.store(row, channelId);
-            if (discovered != null && !hasWorld(row)) row.clientId = discovered;
+            if (discovered != null && !hasWorld(row)) servers.select(row, discovered);
             guildConfigRepo.changed(guildId);
         });
         if (guild == null) return EmbedFactory.error("No relay", Texts.NO_RELAY);
@@ -364,13 +396,17 @@ public class SetupCommands {
     private Optional<MessageEmbed> channelRefusal(String guildId, ChannelKind kind, String channelId) {
         JDA jda = botService.getJda();
         if (jda == null) return Optional.empty();
-        Guild server = jda.getGuildById(guildId);
+        Guild server = jda.getGuildById(WorldScope.guildId(guildId));
         // The type of a text channel and of an announcement channel, the two kinds that the
         // select of /settings offers.
         StandardGuildMessageChannel channel = server == null ? null
             : server.getChannelById(StandardGuildMessageChannel.class, channelId);
         if (channel == null) {
             return Optional.of(EmbedFactory.error("Channel not set", "Choose a text channel or an announcement channel of this server."));
+        }
+        if (!guildId.equals(WorldScope.key(WorldScope.guildId(guildId), channel))) {
+            return Optional.of(EmbedFactory.error("Channel not set",
+                "This channel belongs to another world. Run `/settings` in the target channel."));
         }
         if (!channel.canTalk()) {
             return Optional.of(EmbedFactory.error("Channel not set", "The bot cannot write in <#" + channelId
@@ -425,7 +461,7 @@ public class SetupCommands {
             return Optional.of(EmbedFactory.error("No world", Texts.NO_WORLD));
         }
         GuildConfig guild = change(guildId, row -> {
-            if (discovered != null && !hasWorld(row)) row.clientId = discovered;
+            if (discovered != null && !hasWorld(row)) servers.select(row, discovered);
             row.sseEnabled = hasWorld(row);
         });
         if (guild == null) return Optional.of(EmbedFactory.error("No relay", Texts.NO_RELAY));
@@ -476,7 +512,7 @@ public class SetupCommands {
      * guild has a world, when no world or more than one world is online, or when the read fails.
      */
     private String discoverClientId(GuildConfig guild) {
-        if (hasWorld(guild)) return null;
+        if (hasWorld(guild) || (servers.restricted() && guild.foundryServer != null)) return null;
         try {
             List<String> onlineIds = onlineClientIds(coreClient, guild);
             if (onlineIds.size() == 1) {

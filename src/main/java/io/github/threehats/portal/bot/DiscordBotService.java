@@ -207,6 +207,7 @@ public class DiscordBotService {
             // roll hub, where the registry holds the table draws and the other roll actions.
             hub("roll", "Roll dice, or open the roll panel")
                 .addOption(OptionType.STRING, "formula", "Dice formula. Example: 2d6+3", false),
+            Commands.slash("switch-world", "Choose an active Foundry world and see your characters"),
             Commands.slash("help", "What the bot does and how to start"),
             Commands.slash("link", "Link your Discord account to your Foundry user")
                 .addOptions(new OptionData(OptionType.STRING, LinkCommand.USER_OPTION,

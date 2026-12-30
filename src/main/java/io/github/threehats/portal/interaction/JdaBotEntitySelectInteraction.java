@@ -14,11 +14,13 @@ import java.util.List;
  * the selected entities' snowflake ids as strings.
  */
 public class JdaBotEntitySelectInteraction implements BotSelectInteraction {
+    private final BotGuild guild;
     private final EntitySelectInteractionEvent event;
     private final JdaBotHook hook;
 
     public JdaBotEntitySelectInteraction(EntitySelectInteractionEvent event) {
         this.event = event;
+        this.guild = JdaBotGuild.from(event);
         this.hook = new JdaBotHook(event.getHook());
     }
 
@@ -35,7 +37,7 @@ public class JdaBotEntitySelectInteraction implements BotSelectInteraction {
     }
 
     public BotMember getMember() { return event.getMember() == null ? null : new JdaBotMember(event.getMember()); }
-    public BotGuild getGuild() { return event.getGuild() != null ? new JdaBotGuild(event.getGuild()) : null; }
+    public BotGuild getGuild() { return guild; }
     public void deferEdit() { event.deferEdit().queue(); }
     public BotHook getHook() { return hook; }
 

@@ -3,6 +3,7 @@ package io.github.threehats.portal.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.threehats.portal.bot.DiscordBotService;
 import io.github.threehats.portal.format.CharacterSheetBuilder;
+import io.github.threehats.portal.interaction.WorldScope;
 import io.github.threehats.portal.persistence.ActorMessageRepository;
 import io.github.threehats.portal.persistence.GuildConfig;
 import io.github.threehats.portal.persistence.GuildConfigRepository;
@@ -144,7 +145,7 @@ public class ActorSheetService {
         Target target = target(guild, actorUuid, player.get().foundryUserId);
         if (target == null) return;
 
-        GuildMessageChannel channel = botService.getJda().getChannelById(GuildMessageChannel.class, target.channelId());
+        GuildMessageChannel channel = WorldScope.channel(botService.getJda(), guild.guildId, target.channelId());
         if (channel == null) return;
 
         JsonNode actorResponse;

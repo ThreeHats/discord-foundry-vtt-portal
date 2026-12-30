@@ -22,15 +22,15 @@ public final class Texts {
     public static final String NO_RELAY_ASK_ADMIN = NOT_CONNECTED + " Ask a server admin.";
 
     /** The server has a relay but no Foundry world. */
-    public static final String NO_WORLD = "No Foundry world is online. "
-        + "A server admin chooses one with `/settings` → Choose world.";
+    public static final String NO_WORLD = "Your current world is unavailable. "
+        + "Use `/switch-world` to choose an active world. A server admin can set the shared world in `/settings`.";
 
     /** The member has no verified link to a Foundry user of the current world. */
     public static final String NO_LINK_HERE = "Your Discord account has no link to a Foundry user in this world.";
 
-    /** The same state at the access gate, which lets the member use only {@code /link} and {@code /help}. */
+    /** The next steps for a member with no verified link to this world. */
     public static final String NO_LINK = NO_LINK_HERE
-        + " Run `/link` first. Until then, you can use only `/link` and `/help`.";
+        + " Run `/link` first to play here, or use `/switch-world` to choose another world. See `/help` for details.";
 
     /** The member has a link in this world, but the world does not have its Foundry user any more. */
     public static final String USER_GONE = "Your Foundry user is not in the world any more. "
@@ -80,9 +80,9 @@ public final class Texts {
         + "relay dashboard, or connect the relay again with `/settings` → Connect to relay."
         + NEW_CONNECTION_REMOVES_LINKS + ".";
 
-    /** A pairing deleted the links of the server. */
-    public static final String LINKS_REMOVED = "The bot removed every Foundry link of this server, "
-        + "because the server paired again. Each member must link again.";
+    /** A pairing deleted the links of the previous connection. */
+    public static final String LINKS_REMOVED = "The bot removed all Foundry links for the previous "
+        + "connection. Each member must link again here.";
 
     /** A relay read that needs the Foundry world failed. */
     public static final String FOUNDRY_UNREACHABLE = "The bot could not reach Foundry. "

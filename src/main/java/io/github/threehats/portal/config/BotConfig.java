@@ -25,6 +25,10 @@ public interface BotConfig {
     @WithName("bot.relay.url-allowlist")
     Optional<List<String>> relayUrlAllowlist();
 
+    /** Allowed server names and optional server:world mappings for the relay client list. */
+    @WithName("bot.foundry-servers")
+    Optional<List<String>> foundryServers();
+
     @WithName("relay.http.connect-timeout-ms")
     @WithDefault("10000")
     long connectTimeoutMs();

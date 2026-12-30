@@ -8,11 +8,13 @@ import net.dv8tion.jda.api.interactions.modals.ModalMapping;
 import java.util.List;
 
 public class JdaBotModalInteraction implements BotModalInteraction {
+    private final BotGuild guild;
     private final ModalInteractionEvent event;
     private final JdaBotHook hook;
 
     public JdaBotModalInteraction(ModalInteractionEvent event) {
         this.event = event;
+        this.guild = JdaBotGuild.from(event);
         this.hook = new JdaBotHook(event.getHook());
     }
 
@@ -60,7 +62,7 @@ public class JdaBotModalInteraction implements BotModalInteraction {
     }
 
     public BotMember getMember() { return event.getMember() == null ? null : new JdaBotMember(event.getMember()); }
-    public BotGuild getGuild() { return event.getGuild() != null ? new JdaBotGuild(event.getGuild()) : null; }
+    public BotGuild getGuild() { return guild; }
     public void deferEdit() { event.deferEdit().queue(); }
 
     @Override

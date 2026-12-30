@@ -6,11 +6,13 @@ import net.dv8tion.jda.api.interactions.commands.OptionMapping;
 import net.dv8tion.jda.api.modals.Modal;
 
 public class JdaBotInteraction implements BotInteraction {
+    private final BotGuild guild;
     private final SlashCommandInteractionEvent event;
     private final BotHook hook;
 
     public JdaBotInteraction(SlashCommandInteractionEvent event) {
         this.event = event;
+        this.guild = JdaBotGuild.from(event);
         this.hook = new JdaBotHook(event.getHook());
     }
 
@@ -21,7 +23,7 @@ public class JdaBotInteraction implements BotInteraction {
     }
     public BotUser getUser() { return new JdaBotUser(event.getUser()); }
     public BotGuild getGuild() {
-        return event.getGuild() == null ? null : new JdaBotGuild(event.getGuild());
+        return guild;
     }
     public BotChannel getChannel() {
         return () -> event.getChannel().getId();

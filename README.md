@@ -7,12 +7,13 @@ time. It talks to the world through the
 [Foundry VTT REST API module](https://github.com/ThreeHats/foundryvtt-rest-api), and needs
 version 4.0.0 or later of both.
 
-Each Discord server connects to its own world. Each Discord user links to one Foundry user,
+By default each Discord server connects to one world. You can also connect
+[several worlds in one server](#several-worlds-in-one-server). Each Discord user links to one Foundry user per world,
 and everything they do runs as that Foundry user, so Foundry's permissions apply. A Foundry GM
 can change a player's HP, items, conditions and XP, and control most aspects of Foundry from Discord.
 
-There are ten commands: `/sheet`, `/encounter`, `/party`, `/world`, `/chat`, `/settings`,
-`/roll`, `/link`, `/help` and `/do`. Most of them open a panel with select menus, buttons and
+The eleven commands are `/switch-world`, `/sheet`, `/encounter`, `/party`, `/world`, `/chat`,
+`/settings`, `/roll`, `/link`, `/help` and `/do`. Most of them open a panel with select menus, buttons and
 modals, and `/do` finds any action by name. [COMMANDS.md](COMMANDS.md) covers the panels and
 [docs/INTERACTION-DESIGN.md](docs/INTERACTION-DESIGN.md) covers the design.
 
@@ -116,8 +117,7 @@ A server admin runs `/settings`. That means the server owner or anyone with the 
    bot confirms the pairing in Discord with a **Link your Foundry user** button. Click it and
    select your Foundry GM user. If no world is online, the button is on the "World connected"
    message from step 2 instead. See [The pairing link](#the-pairing-link).
-   Every completed pairing removes all of the server's Foundry links, so after a second
-   pairing each member has to link again.
+   Pairing again removes the links for that connection. Each member has to link again there.
 2. **Choose world**: only needed if the relay account has more than one connected world.
 3. **Set channels**: pick the channels for rolls, Foundry chat, the encounter tracker, scene
    announcements and live character sheets.
@@ -129,10 +129,78 @@ A server admin runs `/settings`. That means the server owner or anyone with the 
 After that, the Foundry GM links the players in `/settings` → **Manage players**, or each
 player runs `/link`.
 
+### Choose your own world
+
+Run `/switch-world` in a channel with a paired relay. Pick an active world from the private
+menu. Portal shows the characters you own there. If you have no verified link in that
+world, run `/link` and then `/sheet`. Each world remembers your last character.
+
+Your choice applies to your game commands in this Discord server or configured category.
+It survives a bot restart. Other members, shared channels and streams keep their settings.
+An admin still uses `/settings` to choose the shared world. Pairing the relay again clears
+personal choices for that connection.
+
+The menu shows online worlds visible to the paired key, subject to `BOT_FOUNDRY_SERVERS`.
+All members who can invoke the command can see these names before linking. Choose a relay
+key and server list appropriate for that audience. A personal choice stays on the selected
+world. Use `/switch-world` again if the world stops or you want a different one.
+
+### Several worlds in one server
+
+Use one bot token and one Discord category per world. For example, create categories for
+Foundry01, Foundry02 and Foundry03, each with its own text channels.
+
+1. With Discord developer mode on, copy the ID of each **category**. Put the IDs in `.env`
+   and restart the bot with the updated environment.
+   ```dotenv
+   BOT_WORLD_CATEGORIES=111111111111111111,222222222222222222,333333333333333333
+   ```
+2. In a text channel of each category, run `/settings`. Connect the relay, choose the world,
+   pick channels in that category and turn on streaming. Each category has its own relay key.
+3. Run `/link` separately in each category where you play. Threads use their parent channel's
+   category. Moving a channel to another world stops posts from the previous world.
+
+Other channels keep the original server settings. Removing an ID and restarting the bot
+returns those channels to the server settings. Portal keeps the category's saved settings
+and links for when you add the ID again.
+
+### Follow the active world on selected Foundry servers
+
+In Portal's `.env`, pair a server name with a Foundry world ID or title using
+`server:world`. The relay supplies both fields. You can leave **Custom Client Name**
+empty in Foundry. Repeat the server name to follow different worlds on the same server.
+
+```dotenv
+BOT_FOUNDRY_SERVERS=foundry01:campaign-a,foundry01:campaign-b,foundry02:other-world
+```
+
+For a single world you can also use its full title, for example
+`BOT_FOUNDRY_SERVERS="foundry01:The Lost City"`. Prefer the ID from `world.json`
+when the title might change or contains a comma. Matching ignores case and surrounding
+spaces. Use unique IDs or titles across the worlds your key can see. Portal skips ambiguous
+matches. The server name is a local label. The relay cannot verify which physical server
+hosts a world from its ID or title alone.
+
+A bare name such as `BOT_FOUNDRY_SERVERS=foundry01,foundry02` still uses **Custom Client
+Name** in the REST API module. For a server with explicit world entries, only those
+entries apply. Restrict the relay key as well when you need access control.
+
+Restart Portal with the updated environment. Use **Choose world** in `/settings` to
+select the server by its active world. For simultaneous servers, do this in each
+configured Discord category. A single server needs no Discord categories.
+
+Portal checks once a minute per paired Discord configuration, even with streaming off.
+Each check uses a relay request. When the server selected in `/settings` starts a different world,
+Portal switches its streams and uses that world's own user links. If the server is offline
+or two online worlds share its name, Portal waits for one match. It never falls back to
+another server. A previously selected server outside the list stays inactive until
+you choose an allowed server. Leave the variable empty to keep manual world selection
+without polling.
+
 ## Link your Foundry user
 
-Each Discord user links to one Foundry user per world. Without a link you can only use `/link`
-and `/help`. If an admin selects a different world in `/settings`, the links from the old
+Each Discord user links to one Foundry user per world. Before linking you can use
+`/switch-world`, `/link` and `/help`. If an admin selects a different world in `/settings`, the links from the old
 world don't carry over.
 
 ### Link with a code (`/link`)
@@ -278,6 +346,8 @@ Configuration is all environment variables. With Docker Compose, put them in `.e
 | `DISCORD_BOT_TOKEN` | **Yes** | None | Discord bot token from the Developer Portal |
 | `BOT_CREDENTIALS_ENCRYPTION_KEY` | **Yes** | None | 64 hex characters (`openssl rand -hex 32`). AES-256-GCM key that encrypts the stored relay keys. The bot does not start without it. If you change it, each server must pair again |
 | `RELAY_URL` | No | `https://foundryrestapi.com` | Relay URL that fills the field of `/settings` → Connect to relay. The default is the public relay. Set it only for a relay that you host |
+| `BOT_FOUNDRY_SERVERS` | No | Empty | Comma-separated [server names or server:world mappings](#follow-the-active-world-on-selected-foundry-servers) |
+| `BOT_WORLD_CATEGORIES` | No | Empty | Comma-separated Discord category IDs for [separate worlds](#several-worlds-in-one-server) |
 | `BOT_RELAY_URL_ALLOWLIST` | No | The host of `RELAY_URL`, if `RELAY_URL` uses plain `http` | Public hosts that the bot may reach over plain `http` (comma list). Plain `http` always works for loopback, private and Tailscale addresses, IPv6 ULA, dotless names and names that end in `.local`, `.lan`, `.internal` or `.home.arpa`. Every other relay URL must use `https`. The bot always refuses link-local addresses |
 | `BOT_UPLOAD_FOLDER` | No | `discord-uploads` | Foundry folder for files from Discord. The bot adds the world id, thus a file goes to `discord-uploads/<world id>/` |
 | `BOT_UPLOAD_MAX_MB` | No | `500` | Largest file in MB that the bot uploads. The relay limit can make it smaller |
@@ -294,8 +364,9 @@ Configuration is all environment variables. With Docker Compose, put them in `.e
 
 The chat relay has three more, listed under [Chat relay limits](#chat-relay-limits).
 
-Each server's relay configuration (URL, encrypted API key, client ID, channels) is stored in
-the database when a server admin pairs the server through `/settings` → Connect to relay.
+Portal stores the relay URL, encrypted API key, client ID and channels separately for
+the server and each configured category. The database key `guild_id` is the server ID
+for the default world and `serverId/categoryId` for a configured category.
 
 ## Update
 
@@ -341,7 +412,7 @@ Foundry VTT (event)
     │  SSE  GET /rolls/subscribe, /chat/subscribe, /encounters/subscribe,
     │           /scene/subscribe or /actor/subscribe
     ▼
-Discord Bot (Vert.x SSE client, one connection for each stream of each server)
+Discord Bot (Vert.x SSE client, one connection per stream per world)
     │
     │  Discord message
     ▼

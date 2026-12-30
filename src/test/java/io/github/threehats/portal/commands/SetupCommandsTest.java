@@ -12,6 +12,7 @@ import io.github.threehats.portal.persistence.GuildConfig;
 import io.github.threehats.portal.persistence.GuildConfigRepository;
 import io.github.threehats.portal.persistence.UserMappingRepository;
 import io.github.threehats.portal.relay.FoundryCoreClient;
+import io.github.threehats.portal.relay.FoundryServers;
 import io.github.threehats.portal.relay.FoundryRelayClient;
 import io.github.threehats.portal.relay.RelayException;
 import io.github.threehats.portal.relay.RelayUrlPolicy;
@@ -148,6 +149,20 @@ class SetupCommandsTest {
         assertEquals("client-b", guild.clientId);
         verify(guilds, never()).findByGuildId(OTHER_GUILD);
         verify(sse).subscribe(guild);
+    }
+
+    @Test
+    void aStaleWorldMenuCannotChooseAFilteredClient() throws Exception {
+        setup.servers = new FoundryServers(List.of("foundry01"));
+        clients = """
+            [{"customName":"foundry01","clientId":"a","isOnline":true}]
+            """;
+        TestBotSelectInteraction select = new TestBotSelectInteraction(
+            "world-select:" + GUILD, List.of("b"), ADMIN, GUILD, true);
+        setup.handleWorldSelect(select);
+        assertTrue(select.getCapturedEditedEmbeds().getFirst().getTitle().endsWith("Server unavailable"));
+        assertEquals(null, guild.clientId);
+        verifyNoInteractions(sse);
     }
 
     @Test
@@ -421,6 +436,15 @@ class SetupCommandsTest {
         when(bot.getJda()).thenReturn(jda);
         set(setup, "botService", bot);
         return channel;
+    }
+
+    @Test
+    void aCategoryCannotUseTheDefaultWorldChannel() throws Exception {
+        discordWithChannel700();
+        MessageEmbed answer = setup.setChannel(GUILD + "/101", ChannelKind.ROLL, "700");
+        assertEquals("Channel not set", answer.getTitle());
+        assertTrue(answer.getDescription().contains("another world"));
+        verify(guilds, never()).findByGuildId(GUILD + "/101");
     }
 
     @Test

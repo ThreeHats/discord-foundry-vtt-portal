@@ -11,6 +11,7 @@ import io.github.threehats.portal.persistence.GuildConfigRepository;
 import io.github.threehats.portal.persistence.UserMappingRepository;
 import io.github.threehats.portal.relay.BoundKeys;
 import io.github.threehats.portal.relay.FoundryCoreClient;
+import io.github.threehats.portal.relay.FoundryServers;
 import io.github.threehats.portal.relay.FoundryRelayClient;
 import io.github.threehats.portal.relay.RelayException;
 import io.github.threehats.portal.sse.SseSubscriptionManager;
@@ -106,6 +107,7 @@ public class KeyRequestPoller {
     static final String NO_KEY = "The relay approved the request, but it sent no key. The bot changed "
         + "nothing. Use `/settings` → Connect to relay again.";
 
+    @Inject FoundryServers servers = FoundryServers.UNRESTRICTED;
     @Inject Vertx vertx;
     @Inject FoundryRelayClient relayClient;
     @Inject GuildConfigRepository guildConfigRepo;
@@ -221,7 +223,7 @@ public class KeyRequestPoller {
                     return;
                 }
                 JsonNode clientIds = result.path("clientIds");
-                String clientId = (clientIds.isArray() && clientIds.size() > 0)
+                String clientId = (!servers.restricted() && clientIds.isArray() && clientIds.size() > 0)
                     ? clientIds.get(0).asText() : null;
                 List<String> missingScopes = missingScopes(result.path("scopes"));
                 String grantedScopes = ScopeRefresher.scopeList(result.path("scopes"));
@@ -374,7 +376,7 @@ public class KeyRequestPoller {
         GuildConfig row = guildConfigRepo.inTransaction(() -> {
             GuildConfig current = guildConfigRepo.findByGuildId(stored.guildId).orElse(null);
             if (current != null && (current.clientId == null || current.clientId.isBlank())) {
-                current.clientId = clientId;
+                servers.select(current, clientId);
             }
             return current;
         });
@@ -492,7 +494,8 @@ public class KeyRequestPoller {
             .orElseGet(() -> { GuildConfig c = new GuildConfig(); c.guildId = guildId; return c; });
         config.relayUrl = relayUrl;
         config.storeApiKey(keyCipher, apiKey);
-        config.clientId = clientId;
+        config.foundryServer = null;
+        config.clientId = servers.restricted() ? null : clientId;
         config.grantedScopes = grantedScopes;
         guildConfigRepo.upsert(config);
         return new StoredKey(config, removed > 0);

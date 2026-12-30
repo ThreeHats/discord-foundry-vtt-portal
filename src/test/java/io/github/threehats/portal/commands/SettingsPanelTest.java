@@ -40,6 +40,14 @@ class SettingsPanelTest {
     }
 
     @Test
+    void aFreshCategoryNamesTheWorldSlotBeingConfigured() {
+        ComponentView view = SettingsHub.panel(null, true, false, "101");
+        assertTrue(view.toPlainText().contains("World settings for <#101>"));
+        assertTrue(view.toPlainText().contains("This category is not connected"));
+        assertEquals(List.of(SettingsHub.CONNECT), ids(view));
+    }
+
+    @Test
     @DisplayName("a server with no relay row shows one line and Connect to relay alone")
     void aFreshServerGetsOneButton() {
         ComponentView view = SettingsHub.panel(null, true, false);

@@ -180,6 +180,13 @@ class ChatEscapeTest {
     @Test
     void channelRelayEscapesTheMessageAndSuppressesItsEcho() throws Exception {
         linkWithRole(1);
+        when(guilds.findShared(GUILD)).thenReturn(Optional.of(guild));
+        // A personal command can point at a different world in the very same channel.
+        GuildConfig personal = new GuildConfig();
+        personal.guildId = GUILD;
+        personal.clientId = "client-b";
+        personal.personalUserId = USER;
+        when(guilds.findByGuildId(GUILD)).thenReturn(Optional.of(personal));
         SseSubscriptionManager sse = mock(SseSubscriptionManager.class);
         MessageRelayService service = new MessageRelayService();
         set(service, "guildConfigRepo", guilds);

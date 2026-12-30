@@ -36,6 +36,8 @@ services:
       BOT_CREDENTIALS_ENCRYPTION_KEY: ${BOT_CREDENTIALS_ENCRYPTION_KEY}
       # The public relay. Set RELAY_URL in .env only for a relay that you host.
       RELAY_URL: ${RELAY_URL:-https://foundryrestapi.com}
+      BOT_FOUNDRY_SERVERS: ${BOT_FOUNDRY_SERVERS:-}
+      BOT_WORLD_CATEGORIES: ${BOT_WORLD_CATEGORIES:-}
       BOT_RELAY_URL_ALLOWLIST: ${BOT_RELAY_URL_ALLOWLIST:-}
       # The default is the db service. Your own value must have the form jdbc:postgresql://host:port/database, with no user and no password.
       DATABASE_URL: ${DATABASE_URL:-jdbc:postgresql://db:5432/${BOT_DB_NAME:-portal}}

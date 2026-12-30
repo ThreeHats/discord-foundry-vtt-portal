@@ -26,6 +26,33 @@ class GuildConfigRepositoryTest {
     @Inject GuildConfigRepository repo;
     @Inject KeyCipher cipher;
     @Inject EntityManager em;
+    @Inject UserMappingRepository users;
+    @Inject ActorMessageRepository actors;
+
+    @Test
+    void categoriesKeepSeparateSettingsLinksAndSheetsEvenWithTheSameClientId() {
+        String guild = "10000000000000000000";
+        String[] keys = {guild, guild + "/10000000000000000001", guild + "/10000000000000000002"};
+        for (int i = 0; i < keys.length; i++) {
+            GuildConfig row = new GuildConfig();
+            row.guildId = keys[i];
+            row.relayUrl = "http://relay-" + i + ".test";
+            row.foundryServer = "foundry0" + i;
+            row.clientId = "client";
+            row.storeApiKey(cipher, PLAIN);
+            repo.persist(row);
+            users.saveCodeLink(keys[i], "client", "42", "user", "Player " + i, 1);
+            actors.upsertMessageId(keys[i], "Actor.one", "70" + i);
+        }
+        em.flush();
+        em.clear();
+        for (int i = 0; i < keys.length; i++) {
+            assertEquals("http://relay-" + i + ".test", repo.findById(keys[i]).relayUrl);
+            assertEquals("foundry0" + i, repo.findById(keys[i]).foundryServer);
+            assertEquals("Player " + i, users.findVerified(keys[i], "client", "42").orElseThrow().foundryUserName);
+            assertEquals("70" + i, actors.findByGuildAndActor(keys[i], "Actor.one").orElseThrow().messageId);
+        }
+    }
 
     private static String guild() {
         return UUID.randomUUID().toString().substring(0, 18);

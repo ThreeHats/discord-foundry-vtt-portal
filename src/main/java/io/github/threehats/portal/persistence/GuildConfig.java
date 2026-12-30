@@ -6,10 +6,13 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import org.hibernate.annotations.DynamicUpdate;
 
+import java.util.Objects;
+
 /**
- * The stored settings of one guild.
+ * The stored settings of a guild or one of its configured categories.
  *
  * <p>An update writes only the columns that changed. Settings changes and stream threads
  * change different columns of the same row at the same time, and an update of each column
@@ -20,8 +23,12 @@ import org.hibernate.annotations.DynamicUpdate;
 @Table(name = "guild_config")
 public class GuildConfig extends PanacheEntityBase {
 
+    /** Set only on a private interaction copy, never on a stored guild configuration. */
+    @Transient
+    public String personalUserId;
+
     @Id
-    @Column(name = "guild_id", length = 20)
+    @Column(name = "guild_id", length = 41)
     public String guildId;
 
     @Column(name = "relay_url", nullable = false, length = 512)
@@ -30,6 +37,10 @@ public class GuildConfig extends PanacheEntityBase {
     /** The relay key as {@link KeyCipher} stores it. Read it with {@link #apiKey(KeyCipher)}. */
     @Column(name = "api_key", nullable = false, length = 256)
     String storedApiKey;
+
+    /** The selected server stays the same when its active world changes. */
+    @Column(name = "foundry_server", columnDefinition = "TEXT")
+    public String foundryServer;
 
     @Column(name = "client_id", length = 128)
     public String clientId;
@@ -80,6 +91,12 @@ public class GuildConfig extends PanacheEntityBase {
      */
     @Column(name = "granted_scopes", columnDefinition = "TEXT")
     public String grantedScopes;
+
+    /** A relay read made before a new pairing cannot select a world for the new key. */
+    public boolean samePairing(GuildConfig other) {
+        return Objects.equals(relayUrl, other.relayUrl)
+            && Objects.equals(storedApiKey, other.storedApiKey);
+    }
 
     /** The relay key in plain text. */
     public String apiKey(KeyCipher cipher) {
