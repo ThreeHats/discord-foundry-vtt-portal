@@ -1,6 +1,6 @@
 # Discord Foundry VTT Portal commands
 
-The bot registers **10 slash commands**: `/sheet`, `/encounter`, `/party`, `/world`, `/chat`,
+The bot registers **11 slash commands** including `/switch-world`, `/sheet`, `/encounter`, `/party`, `/world`, `/chat`,
 `/settings`, `/roll`, `/link`, `/help` and `/do`. Interactive components reach everything
 else. The components are string and entity select menus, buttons and modals. You choose
 people, scenes, playlists and more **by name**. You do not type an id or a name where a select
@@ -15,7 +15,7 @@ operations that the relay cannot do yet.
 
 ## Access
 
-A Discord user with no link to a Foundry user can use only `/link` and `/help`. A server admin can also use the server sections of `/settings`.
+A Discord user with no link to a Foundry user can use `/switch-world`, `/link` and `/help`. A server admin can also use the server sections of `/settings`.
 
 | Level | Who |
 |---|---|
@@ -46,6 +46,22 @@ Each hub panel uses the same controls for its actions:
 
 The sections below give the quick buttons and the groups of each hub. A panel shows only the
 actions that you can run, and some actions are only for a dnd5e world.
+
+---
+
+## `/switch-world` selects your active world
+
+1. Run `/switch-world`. The private menu lists the online worlds available through this
+   channel's relay key and server list. It marks your current world.
+2. Choose a world. Portal checks that it is still online and allowed. If the check fails,
+   your previous choice stays in place.
+3. Pick one of your characters to open its sheet. If this is your first visit, run `/link`
+   to verify your Foundry user for this world, then open `/sheet`.
+
+Repeat the command to return to a previous world and its character. Your selection applies
+to your game commands in the current Discord server or configured category. It leaves other
+players, shared chat, roll channels and streams unchanged. Reopen older menus after a switch.
+Use `/world` for scenes and other actions within the selected world.
 
 ---
 

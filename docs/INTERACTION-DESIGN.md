@@ -22,6 +22,7 @@ You never type a raw id or name where a select menu can do the work.
 | `/chat` | Chat hub. **Send** and **Whisper** open modals. **History** is a button. **Announce**, **Export** and **Clear** (GM) open a modal, a form and a confirmation. |
 | `/settings` | Settings hub (ephemeral). The panel is the status of the server, with the **Connect to relay**, **Choose world**, **Set channels**, **Streaming**, **Whisper sync** and **HP alert** buttons. Set channels has channel **EntitySelectMenu**s (roll/chat/encounter/scene/actor), and Choose world has a **world picker** select. **Manage players** has a **user EntitySelectMenu** for the Discord member, then **Link / Unlink** buttons. |
 | `/roll` | `/roll formula:2d6+3` rolls at once, because to type is faster than to click. A bare `/roll` opens the roll hub with the table draws. |
+| `/switch-world` | A private select lists allowed online worlds. Portal checks the selection again and shows the member's characters or prompts them to link. |
 | `/link` | Links the Discord user to a Foundry user with a code that the user types in Foundry. |
 | `/help` | What the bot does and how to start. The text follows the setup state: the relay step, the world step, `/link` first for a user with no link, or the command list. |
 | `/do` | One command to every action, by name, through autocomplete. |
@@ -75,7 +76,9 @@ limit):
 ```
 
 - `hub`: one of `sheet encounter party world chat settings`. The menu engine uses `menu`,
-  `/link` uses `link`, and the world select of `/settings` uses `world-select`.
+  `/link` uses `link`, and the shared world select of `/settings` uses `world-select`.
+  The personal world picker uses `switch-world:<scope>:<member>`. The handler checks both
+  values against the interaction before it reads the relay.
 - `action`: a short verb (`sec`, `roll`, `heal`, `pick`, `next`, `link`, ...).
 - `arg`: a short entity reference: an actor UUID (`Actor.xxxxxxxxxxxxxxxx`, approximately 22
   characters), an ability or section key, an encounter id, and so on. Short references go

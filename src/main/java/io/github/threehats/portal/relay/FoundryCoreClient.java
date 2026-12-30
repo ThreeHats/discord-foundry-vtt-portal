@@ -23,6 +23,7 @@ public class FoundryCoreClient {
 
     private static final Logger log = Logger.getLogger(FoundryCoreClient.class);
 
+    @Inject FoundryServers servers = FoundryServers.UNRESTRICTED;
     @Inject
     FoundryRelayClient client;
 
@@ -199,7 +200,12 @@ public class FoundryCoreClient {
 
     /** Always returns the client array. The relay wraps it as {@code {"total": n, "clients": [...]}}. */
     public JsonNode getClients(GuildConfig guild) {
-        return FoundryRelayClient.unwrap(client.getWithoutWorld(guild, "/clients"));
+        try {
+            return servers.filter(guild, FoundryRelayClient.unwrap(client.getWithoutWorld(guild, "/clients")));
+        } catch (RuntimeException e) {
+            if (servers.restricted()) servers.forget(guild.guildId);
+            throw e;
+        }
     }
 
     /** The scopes, worlds and limits of the guild key. The relay answers with no envelope. */

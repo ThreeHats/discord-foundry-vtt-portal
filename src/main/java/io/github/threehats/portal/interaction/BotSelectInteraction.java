@@ -8,6 +8,7 @@ import java.util.List;
 public interface BotSelectInteraction {
     String getComponentId();
     String getMessageId();
+    default long interactionId() { return 0; }
     List<String> getValues();
     BotMember getMember();
     BotGuild getGuild();

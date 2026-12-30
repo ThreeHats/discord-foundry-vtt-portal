@@ -1,6 +1,7 @@
 package io.github.threehats.portal.format;
 
 import io.github.threehats.portal.interaction.BotHook;
+import io.github.threehats.portal.interaction.WorldScope;
 import io.github.threehats.portal.persistence.GuildConfig;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.MessageEmbed;
@@ -28,12 +29,12 @@ public final class RollPost {
 
     /** True when the reply to the reader is private. A command defers with this flag. */
     public static boolean privateReply(GuildConfig guild, JDA jda) {
-        return streamPosts(guild) || rollChannel(guild, jda) != null;
+        return guild.personalUserId != null || streamPosts(guild) || rollChannel(guild, jda) != null;
     }
 
     /** Writes the card where the server wants it. */
     public static void postOrReply(GuildConfig guild, JDA jda, MessageEmbed embed, BotHook hook) {
-        if (streamPosts(guild)) {
+        if (guild.personalUserId != null || streamPosts(guild)) {
             hook.sendEphemeral(embed);
             return;
         }
@@ -57,7 +58,7 @@ public final class RollPost {
     private static GuildMessageChannel rollChannel(GuildConfig guild, JDA jda) {
         if (guild.rollChannelId == null || guild.rollChannelId.isBlank()) return null;
         try {
-            return jda.getChannelById(GuildMessageChannel.class, guild.rollChannelId);
+            return WorldScope.channel(jda, guild.guildId, guild.rollChannelId);
         } catch (RuntimeException e) {
             return null;
         }

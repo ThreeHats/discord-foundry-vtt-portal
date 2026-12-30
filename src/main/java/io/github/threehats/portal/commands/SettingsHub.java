@@ -13,13 +13,16 @@ import io.github.threehats.portal.interaction.BotModalInteraction;
 import io.github.threehats.portal.interaction.BotSelectInteraction;
 import io.github.threehats.portal.interaction.ComponentView;
 import io.github.threehats.portal.interaction.SyntheticInteraction;
+import io.github.threehats.portal.interaction.WorldScope;
 import io.github.threehats.portal.menu.LocalAction;
 import io.github.threehats.portal.menu.LocalModals;
 import io.github.threehats.portal.menu.MenuHub;
 import io.github.threehats.portal.persistence.GuildConfig;
+import io.github.threehats.portal.persistence.InteractionWorld;
 import io.github.threehats.portal.persistence.GuildConfigRepository;
 import io.github.threehats.portal.persistence.UserMappingRepository;
 import io.github.threehats.portal.relay.FoundryCoreClient;
+import io.github.threehats.portal.relay.FoundryServers;
 import io.github.threehats.portal.relay.FoundryRelayClient;
 import io.github.threehats.portal.relay.RelayException;
 import io.github.threehats.portal.service.GuildContextService;
@@ -120,11 +123,13 @@ public class SettingsHub implements HubNavigation.HubLocal {
         return new LocalAction(id, MenuHub.SETTINGS, group, label, AccessLevel.ADMIN, summary);
     }
 
+    @Inject InteractionWorld world;
     @Inject GuildContextService guildCtx;
     @Inject GuildConfigRepository guildConfigRepo;
     @Inject UserMappingRepository userMappingRepo;
     @Inject LinkVerificationService verification;
     @Inject SetupCommands setup;
+    @Inject FoundryServers servers = FoundryServers.UNRESTRICTED;
     @Inject FoundryCoreClient coreClient;
     @Inject FoundryRelayClient relayClient;
     @Inject BotConfig botConfig;
@@ -151,8 +156,9 @@ public class SettingsHub implements HubNavigation.HubLocal {
             return;
         }
         event.deferReply(true).queue();
-        Status status = admin ? status(event.getGuild().getId()) : null;
-        event.getHook().sendComponents(panel(status, admin, gm)).setEphemeral(true).queue();
+        String guildId = event.getGuild().getId();
+        Status status = admin ? status(guildId) : null;
+        event.getHook().sendComponents(panel(status, admin, gm, WorldScope.categoryId(guildId))).setEphemeral(true).queue();
     }
 
     // ----------------------------------------------------------- declaration
@@ -178,6 +184,8 @@ public class SettingsHub implements HubNavigation.HubLocal {
     @Override
     public boolean runLocal(BotInteraction event, String actionId) {
         if (!owns(actionId)) return false;
+        // A settings action can also be reached from a personal /do search.
+        if ("do".equals(event.getName())) world.useShared();
         // The panel already hid this control. This is the check that counts: an id comes back
         // from the client, and a user can send one that they never read.
         boolean allowed = PLAYERS.equals(actionId)
@@ -239,7 +247,8 @@ public class SettingsHub implements HubNavigation.HubLocal {
             event.getHook().sendEphemeral(refusal.get());
             return;
         }
-        event.getHook().editComponents(panel(status(guildId), true, guildCtx.isFoundryGm(event))).queue();
+        event.getHook().editComponents(panel(status(guildId), true, guildCtx.isFoundryGm(event),
+            WorldScope.categoryId(guildId))).queue();
     }
 
     // ------------------------------------------------------------------ view
@@ -262,13 +271,16 @@ public class SettingsHub implements HubNavigation.HubLocal {
         Optional<GuildConfig> found = guildConfigRepo.findByGuildId(guildId);
         if (found.isEmpty()) return null;
         GuildConfig guild = found.get();
+        World current = world(guild);
+        if (servers.restricted() && current == null) guild.clientId = null;
         int linked = guild.clientId == null || guild.clientId.isBlank() ? 0 : userMappingRepo.findVerifiedInWorld(guildId, guild.clientId).size();
-        return new Status(guild, world(guild), roundTrip(guild), linked);
+        return new Status(guild, current, roundTrip(guild), linked);
     }
 
     private World world(GuildConfig guild) {
         return SetupCommands.findClient(coreClient, guild)
-            .map(client -> new World(SetupCommands.worldName(client), client.path("isOnline").asBoolean(false)))
+            .map(client -> new World(servers.restricted() ? servers.label(client) : SetupCommands.worldName(client),
+                client.path("isOnline").asBoolean(false)))
             .orElse(null);
     }
 
@@ -291,13 +303,19 @@ public class SettingsHub implements HubNavigation.HubLocal {
      * @param status the status of the guild, or null when the guild has no relay row
      */
     static ComponentView panel(Status status, boolean admin, boolean gm) {
+        return panel(status, admin, gm, null);
+    }
+
+    static ComponentView panel(Status status, boolean admin, boolean gm, String categoryId) {
         List<ContainerChildComponent> children = new ArrayList<>();
-        children.add(TextDisplay.of("### Server settings"));
+        children.add(TextDisplay.of(categoryId == null ? "### Server settings"
+            : "### World settings for <#" + categoryId + ">"));
         if (!admin) {
             children.add(TextDisplay.of("Manage the players of this world."));
             children.add(ActionRow.of(Button.primary(PLAYERS, label(PLAYERS))));
         } else if (status == null) {
-            children.add(TextDisplay.of(Texts.NOT_CONNECTED));
+            children.add(TextDisplay.of(categoryId == null ? Texts.NOT_CONNECTED
+                : "This category is not connected to a Foundry world yet."));
             children.add(ActionRow.of(Button.primary(CONNECT, label(CONNECT))));
         } else {
             GuildConfig guild = status.guild();

@@ -85,6 +85,32 @@ class RelayRequestTest {
     }
 
     @Test
+    void anExcludedWorldNeverReceivesRequestsEvenWithAStoredClientId() throws Exception {
+        FoundryServers servers = new FoundryServers(List.of("foundry01"));
+        client.servers = servers;
+        FoundryCoreClient core = new FoundryCoreClient();
+        core.client = client;
+        core.servers = servers;
+        server.createContext("/clients", exchange -> {
+            byte[] answer = """
+                {"clients":[{"customName":"foundry02","clientId":"world-1","isOnline":true},
+                            {"customName":"foundry01","clientId":"world-2","isOnline":true}]}
+                """.getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, answer.length);
+            exchange.getResponseBody().write(answer);
+            exchange.close();
+        });
+        guild.foundryServer = "foundry02";
+        assertEquals(1, core.getClients(guild).size());
+        assertThrows(RelayException.class, () -> client.get(guild, "/echo", null));
+        assertThrows(RelayException.class, () -> client.post(guild, "/echo", Map.of()));
+        assertEquals(0, seen.size());
+        servers.select(guild, "world-2");
+        client.get(guild, "/echo", null);
+        assertEquals("clientId=world-2", seen.getFirst().query());
+    }
+
+    @Test
     void everyVerbSendsTheSameRequestShape() {
         Map<String, String> query = Map.of("uuid", "Actor.1");
         Map<String, Object> body = Map.of("name", "Aria");

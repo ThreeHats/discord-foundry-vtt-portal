@@ -47,7 +47,7 @@ class MessageRelayServiceTest {
         guild.chatChannelId = CHANNEL;
 
         service.guildConfigRepo = mock(GuildConfigRepository.class);
-        when(service.guildConfigRepo.findByGuildId(GUILD)).thenReturn(Optional.of(guild));
+        when(service.guildConfigRepo.findShared(GUILD)).thenReturn(Optional.of(guild));
         service.guildCtx = mock(GuildContextService.class);
         when(service.guildCtx.callerLink(any(), anyString(), anyBoolean())).thenReturn(Optional.empty());
         when(service.guildCtx.callerLink(eq(guild), eq("linked"), anyBoolean()))
@@ -116,6 +116,15 @@ class MessageRelayServiceTest {
 
         assertEquals(MessageRelayService.Outcome.REFUSED,
             service.submit(GUILD, CHANNEL, "linked", "hello"));
+    }
+
+    @Test
+    void theUserLimitCoversAllCategoriesButLinkChecksStaySeparate() {
+        String other = GUILD + "/101";
+        when(service.guildConfigRepo.findShared(other)).thenReturn(Optional.of(new GuildConfig()));
+        for (int i = 0; i < 5; i++) service.submit(GUILD, CHANNEL, "linked", "hello");
+        assertEquals(MessageRelayService.Outcome.REFUSED, service.submit(GUILD, CHANNEL, "linked", "hello"));
+        assertEquals(MessageRelayService.Outcome.IGNORED, service.submit(other, CHANNEL, "linked", "hello"));
     }
 
     @Test

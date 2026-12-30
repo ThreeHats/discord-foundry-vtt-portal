@@ -7,6 +7,8 @@ import io.github.threehats.portal.commands.HubNavigation;
 import io.github.threehats.portal.commands.LinkCommand;
 import io.github.threehats.portal.commands.SettingsHub;
 import io.github.threehats.portal.commands.SheetHub;
+import io.github.threehats.portal.commands.SwitchWorldCommand;
+import io.github.threehats.portal.persistence.InteractionWorld;
 import io.github.threehats.portal.format.EmbedFactory;
 import io.github.threehats.portal.format.Texts;
 import io.github.threehats.portal.interaction.BotInteraction;
@@ -49,7 +51,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** Proves the access gate: a user with no link reaches only {@code /link} and {@code /help}. */
+/** The access gate also applies to the destination world after a personal switch. */
 class SlashCommandRouterGateTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -181,7 +183,28 @@ class SlashCommandRouterGateTest {
     }
 
     @Test
-    void anUnlinkedUserReachesOnlyLinkAndHelp() {
+    void aMemberCanSwitchBeforeLinkingButStillNeedsALinkToOpenASheet() {
+        router.route(command("switch-world", false));
+        verify(handler(SwitchWorldCommand.class)).show(any());
+        var select = new TestBotSelectInteraction(SwitchWorldCommand.PICK + GUILD + ":" + USER,
+            List.of("value"), USER, GUILD, false);
+        router.routeSelect(select);
+        verify(handler(SwitchWorldCommand.class)).pick(select);
+        router.route(command("sheet", false));
+        verifyNoInteractions(handler(SheetHub.class), relay);
+    }
+
+    @Test
+    void aControlFromBeforeTheSwitchCannotEditTheNewCharacter() {
+        when(handler(InteractionWorld.class).begin(GUILD, USER, 0)).thenReturn(true);
+        var select = new TestBotSelectInteraction("sheet:actor", List.of("Actor.same"), USER, GUILD, false);
+        router.routeSelect(select);
+        assertEquals("World changed", select.getCapturedEmbeds().getFirst().getTitle());
+        verifyNoInteractions(handler(SheetHub.class), links, relay);
+    }
+
+    @Test
+    void anUnlinkedUserCanOpenLinkAndHelp() {
         router.route(command("link", false));
         router.route(command("help", false));
         verify(handler(LinkCommand.class)).handle(any());

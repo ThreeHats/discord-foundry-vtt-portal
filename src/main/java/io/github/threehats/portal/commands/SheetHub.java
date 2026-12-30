@@ -604,13 +604,14 @@ public class SheetHub implements HubNavigation.HubLanding, HubNavigation.HubLoca
     }
 
     /** The characters that the Foundry user of this Discord user owns, at most 25. */
-    private List<SelectOption> ownedOptions(GuildConfig guild, String discordUserId) {
+    List<SelectOption> ownedOptions(GuildConfig guild, String discordUserId) {
         ActiveActorService.Roster roster = activeActors.roster(guild, discordUserId);
         List<SelectOption> options = new ArrayList<>();
         for (JsonNode actor : ActiveActorService.preferPlayerCharacters(roster.owned())) {
             String uuid = actor.path("uuid").asText("");
             if (uuid.isBlank()) continue;
-            options.add(SelectOption.of(actor.path("name").asText("Unknown"), uuid)
+            String name = actor.path("name").asText("");
+            options.add(SelectOption.of(EmbedFactory.cut(name.isBlank() ? "Unknown" : name, 100), uuid)
                 .withDefault(uuid.equals(roster.active())));
             if (options.size() >= Modals.MAX_OPTIONS) break;
         }

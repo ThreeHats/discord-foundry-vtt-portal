@@ -40,6 +40,7 @@ import java.util.regex.Pattern;
 @ApplicationScoped
 public class FoundryRelayClient {
 
+    @Inject FoundryServers servers = FoundryServers.UNRESTRICTED;
     @Inject
     BotConfig config;
 
@@ -279,6 +280,9 @@ public class FoundryRelayClient {
      */
     private Request request(String method, GuildConfig guild, String path,
                             Map<String, String> queryParams, RequestBody body) {
+        if (!servers.permits(guild)) {
+            throw new RelayException("This Foundry server is unavailable or not allowed.", 403, true);
+        }
         if (boundKeys != null && boundKeys.refuses(guild)) {
             throw RelayException.keyBound(Texts.KEY_BOUND);
         }

@@ -26,6 +26,13 @@ class CommandRegistrationTest {
     }
 
     @Test
+    void switchOpensAWorldPickerWithoutRequiringAnId() {
+        SlashCommandData command = (SlashCommandData) DiscordBotService.buildCommands().stream()
+            .filter(data -> data.getName().equals("switch-world")).findFirst().orElseThrow();
+        assertEquals(List.of(), command.getOptions());
+    }
+
+    @Test
     void everyCommandNameIsUnique() {
         List<CommandData> commands = DiscordBotService.buildCommands();
         assertEquals(commands.size(), commands.stream().map(CommandData::getName).distinct().count());

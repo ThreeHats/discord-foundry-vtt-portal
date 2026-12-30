@@ -3,6 +3,7 @@ package io.github.threehats.portal.bot;
 import io.github.threehats.portal.capability.CallerLink;
 import io.github.threehats.portal.config.BotConfig;
 import io.github.threehats.portal.format.FoundryHtml;
+import io.github.threehats.portal.interaction.WorldScope;
 import io.github.threehats.portal.menu.feed.FeedCache;
 import io.github.threehats.portal.persistence.GuildConfig;
 import io.github.threehats.portal.persistence.GuildConfigRepository;
@@ -104,13 +105,14 @@ public class MessageRelayService {
      */
     public Outcome submit(String guildId, String channelId, String discordUserId, String content) {
         if (!chatChannels.isChatChannel(guildId, channelId)) return Outcome.IGNORED;
-        String sender = guildId + ":" + discordUserId;
+        String serverId = WorldScope.guildId(guildId);
+        String sender = serverId + ":" + discordUserId;
         if (!userLimits.tryAcquire(sender)) {
-            boolean linked = limitedLinks.get(sender, () -> isLinked(guildId, discordUserId));
+            boolean linked = limitedLinks.get(guildId + ":" + discordUserId, () -> isLinked(guildId, discordUserId));
             return linked ? Outcome.REFUSED : Outcome.IGNORED;
         }
         if (!isLinked(guildId, discordUserId)) return Outcome.IGNORED;
-        if (!guildLimits.tryAcquire(guildId)) return Outcome.REFUSED;
+        if (!guildLimits.tryAcquire(serverId)) return Outcome.REFUSED;
         boolean queued = queues.offer(guildId,
             () -> relayMessageToFoundry(guildId, channelId, discordUserId, content));
         return queued ? Outcome.QUEUED : Outcome.REFUSED;
@@ -130,7 +132,7 @@ public class MessageRelayService {
 
     @ActivateRequestContext
     boolean isLinked(String guildId, String discordUserId) {
-        return guildConfigRepo.findByGuildId(guildId)
+        return guildConfigRepo.findShared(guildId)
             .flatMap(guild -> guildCtx.callerLink(guild, discordUserId, false))
             .isPresent();
     }
@@ -143,7 +145,7 @@ public class MessageRelayService {
      */
     @ActivateRequestContext
     public void relayMessageToFoundry(String guildId, String channelId, String discordUserId, String content) {
-        Optional<GuildConfig> guildOpt = guildConfigRepo.findByGuildId(guildId);
+        Optional<GuildConfig> guildOpt = guildConfigRepo.findShared(guildId);
         if (guildOpt.isEmpty()) return;
         GuildConfig guild = guildOpt.get();
 

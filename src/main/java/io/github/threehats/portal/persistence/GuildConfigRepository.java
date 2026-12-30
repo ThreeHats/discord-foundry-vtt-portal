@@ -1,7 +1,9 @@
 package io.github.threehats.portal.persistence;
 
+import io.github.threehats.portal.relay.FoundryServers;
 import io.github.threehats.portal.relay.RelayUrlPolicy;
 import io.github.threehats.portal.service.KeyCipher;
+import io.quarkus.arc.Arc;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.runtime.StartupEvent;
@@ -23,6 +25,8 @@ public class GuildConfigRepository implements PanacheRepositoryBase<GuildConfig,
 
     private static final Logger log = Logger.getLogger(GuildConfigRepository.class);
 
+    @Inject InteractionWorld interaction;
+    @Inject FoundryServers servers = FoundryServers.UNRESTRICTED;
     @Inject KeyCipher cipher;
     @Inject RelayUrlPolicy relayUrlPolicy;
     @Inject Event<GuildConfigChanged> changes;
@@ -109,6 +113,15 @@ public class GuildConfigRepository implements PanacheRepositoryBase<GuildConfig,
         return change.get();
     }
 
+    /** The caller's world for a game command, otherwise the shared configuration. */
+    public Optional<GuildConfig> findByGuildId(String guildId) {
+        if (Arc.container().requestContext().isActive()) {
+            GuildConfig selected = interaction.current(guildId);
+            if (selected != null) return Optional.of(selected);
+        }
+        return findShared(guildId);
+    }
+
     /**
      * The row of a guild. Out of a transaction, the row is a copy that the session does not keep.
      *
@@ -117,9 +130,16 @@ public class GuildConfigRepository implements PanacheRepositoryBase<GuildConfig,
      * reads it again then draws the old values. In a transaction the row stays managed, thus a
      * change of its fields is stored.
      */
-    public Optional<GuildConfig> findByGuildId(String guildId) {
+    public Optional<GuildConfig> findShared(String guildId) {
         Optional<GuildConfig> found = find("guildId", guildId).firstResultOptional();
-        if (!QuarkusTransaction.isActive()) found.ifPresent(getEntityManager()::detach);
+        if (!QuarkusTransaction.isActive()) {
+            found.ifPresent(guild -> {
+                getEntityManager().detach(guild);
+                // Hide stale links and suggestions while the selected server is unavailable.
+                // Leave the stored choice intact so the next refresh can follow it.
+                if (!servers.permits(guild)) guild.clientId = null;
+            });
+        }
         return found;
     }
 
@@ -162,9 +182,12 @@ public class GuildConfigRepository implements PanacheRepositoryBase<GuildConfig,
         if (existing == null) {
             persist(config);
         } else {
+            getEntityManager().createQuery("delete from UserWorld where id.guildId = :guild")
+                .setParameter("guild", config.guildId).executeUpdate();
             existing.relayUrl = config.relayUrl;
             existing.copyStoredKeyFrom(config);
             existing.clientId = config.clientId;
+            existing.foundryServer = config.foundryServer;
             if (config.grantedScopes != null) existing.grantedScopes = config.grantedScopes;
         }
         changes.fire(new GuildConfigChanged(config.guildId, true));

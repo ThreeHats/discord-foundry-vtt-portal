@@ -34,6 +34,8 @@ public class HelpCommands {
     static final List<Line> COMMANDS = List.of(
         new Line("/link", "Links your Discord account to your Foundry user. Run it with no user "
             + "to see or remove your link."),
+        new Line("/switch-world", "Choose an active world for your commands here and see your characters. "
+            + "Other players keep their current world."),
         new Line("/do", "Type a few letters and choose an action. The list holds every action "
             + "that you can use. Example: `/do skill check`. Each command below has the same "
             + "`action:` option for its own actions, as in `/settings action:channels`."),

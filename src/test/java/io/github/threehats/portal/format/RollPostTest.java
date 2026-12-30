@@ -41,6 +41,15 @@ class RollPostTest {
     }
 
     @Test
+    void aPersonalWorldNeverPostsToTheSharedRollChannel() {
+        guild.personalUserId = "42";
+        assertTrue(RollPost.privateReply(guild, jda));
+        RollPost.postOrReply(guild, jda, card, hook);
+        verify(hook).sendEphemeral(card);
+        verify(thread, never()).sendMessageEmbeds(card);
+    }
+
+    @Test
     void postsTheCardInARollChannelThatIsAThread() {
         assertTrue(RollPost.privateReply(guild, jda));
 
